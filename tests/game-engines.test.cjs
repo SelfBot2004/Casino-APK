@@ -236,3 +236,21 @@ test("app guards En Prison rule changes and always unlocks failed spins",()=>{
   assert.match(app,/The wallet could not commit this round[\s\S]*?unlock\(\);return;/);
   assert.match(app,/finally \{ unlock\(\); \}/);
 });
+
+test("daily reward streak data is clamped before calculating a reward",()=>{
+  const store=createMemoryStore();
+  const day=new Date(2026,10,29,12),next=new Date(2026,10,30,12);
+  progressionModule.claimDaily(store,day);
+  const state=JSON.parse(store.getItem("lv.progression"));state.streak=-20;store.setItem("lv.progression",JSON.stringify(state));
+  const reward=progressionModule.claimDaily(store,next);
+  assert.equal(reward.streak,1);
+  assert.equal(reward.rewardPence,1000);
+});
+test("settings loader ignores malformed non-boolean stored preferences",()=>{
+  const store=createMemoryStore();
+  store.setItem("lv.settings",JSON.stringify({sound:"false",reduceMotion:1,highContrast:true}));
+  const result=settingsModule.load(store);
+  assert.equal(result.sound,false);
+  assert.equal(result.reduceMotion,false);
+  assert.equal(result.highContrast,true);
+});
