@@ -57,7 +57,7 @@
     const status=dailyStatus(store,now);
     if(!status.canClaim) return null;
     const state=read(store), previousDate=new Date(now); previousDate.setDate(previousDate.getDate()-1); const previous=localDay(previousDate);
-    const streak=state.lastDaily===previous?Math.min(7,(Number(state.streak)||0)+1):1;
+    const streak=state.lastDaily===previous?Math.min(7,status.streak+1):1;
     const rewardPence=1000+(streak-1)*250;
     store.setItem(KEY,JSON.stringify({...state,lastDaily:status.day,streak}));
     return {rewardPence,streak,day:status.day};
