@@ -35,7 +35,11 @@
       rewardPence:completed?event.rewardPence:0,claimed:false};
     return {state:next,rewardPence:next.rewardPence,completed,expired};
   }
-  function claimReward(state) {\n    if(!state || state.status!=="completed" || state.claimed || !Number.isSafeInteger(state.rewardPence) || state.rewardPence<=0) return null;\n    return {...state,claimed:true};\n  }\n  function choose(rng=Math.random) {
+  function claimReward(state) {
+    if(!state || state.status!=="completed" || state.claimed || !Number.isSafeInteger(state.rewardPence) || state.rewardPence<=0) return null;
+    return {...state,claimed:true};
+  }
+  function choose(rng=Math.random) {
     const index=Math.max(0,Math.min(EVENTS.length-1,Math.floor(rng()*EVENTS.length)));
     return EVENTS[index];
   }
