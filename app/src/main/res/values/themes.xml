@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LuckyVault" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#E8BD69</item>
+        <item name="android:statusBarColor">#101014</item>
+        <item name="android:navigationBarColor">#101014</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#101014</item>
+    </style>
+
+    <style name="Theme.LuckyVault.Splash" parent="@style/Theme.LuckyVault">
+        <item name="android:windowBackground">@drawable/lucky_vault_splash</item>
+        <item name="android:windowSplashScreenBackground">#101014</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_lucky_vault</item>
+        <item name="android:postSplashScreenTheme">@style/Theme.LuckyVault</item>
+    </style>
+</resources>
