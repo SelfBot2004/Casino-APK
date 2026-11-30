@@ -201,3 +201,38 @@ test("every slot in the catalogue has a theme and Android mirrors stay identical
     assert.match(map[1],new RegExp('"'+game.id+'"\\s*:'));
   assert.match(styles,/@keyframes slotReelTravel/);
 });
+
+test("En Prison rejects malformed held stakes and unsafe aggregate payouts",()=>{
+  assert.throws(()=>roulette.settleWithPrison(3,[],[{type:"straight",value:3,amountPence:100}]),TypeError);
+  assert.throws(()=>roulette.settleWithPrison(3,[],null),TypeError);
+  assert.throws(()=>roulette.settleWithPrison(3,Array(101).fill({type:"red",value:null,amountPence:100}),[]),RangeError);
+});
+test("completed Mystery Event rewards remain pending until explicitly claimed",()=>{
+  const started=events.start("vault-break-in",1000);
+  let current=started;
+  for(let i=0;i<3;i++)current=events.advance(current,{gameType:"slot",won:false}).state;
+  assert.equal(current.status,"completed");
+  assert.equal(current.claimed,false);
+  const claimed=events.claimReward(current);
+  assert.equal(claimed.claimed,true);
+  assert.equal(events.claimReward(claimed),null);
+  assert.equal(events.claimReward(started),null);
+});
+test("progression rejects invalid round amounts rather than storing corrupt totals",()=>{
+  const store=createMemoryStore();
+  assert.throws(()=>progressionModule.recordRound("x",-1,0,store),RangeError);
+  assert.throws(()=>progressionModule.recordRound("x",1,-2,store),RangeError);
+  assert.throws(()=>progressionModule.recordRound("",1,0,store),RangeError);
+  assert.equal(progressionModule.evaluate([],store).stats.rounds,0);
+});
+test("all runtime modules and offline mirrors are byte-for-byte identical",()=>{
+  for(const file of ["app.js","styles.css","index.html","catalog.js","game-engine.js","roulette-engine.js","roulette-tables.js","mystery-events.js","bonus-lab.js","debug-tools.js","progression.js","settings.js","audio.js"])
+    assert.equal(fs.readFileSync(file,"utf8"),fs.readFileSync("app/src/main/assets/www/"+file,"utf8"),file+" mirror mismatch");
+});
+test("app guards En Prison rule changes and always unlocks failed spins",()=>{
+  const app=fs.readFileSync("app.js","utf8");
+  assert.match(app,/state\.roulettePrison\.length\?"en-prison":state\.rouletteRule/);
+  assert.match(app,/if\(state\.roulettePrison\.length\)\{e\.target\.value="en-prison";return;\}/);
+  assert.match(app,/The wallet could not commit this round[\s\S]*?unlock\(\);return;/);
+  assert.match(app,/finally \{ unlock\(\); \}/);
+});
