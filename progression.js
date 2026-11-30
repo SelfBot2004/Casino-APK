@@ -26,7 +26,10 @@
   }
   function recordRound(game, bet, win, store) {
     const state=read(store), games=Array.isArray(state.games)?state.games:[];
-    const betValue=Number(bet), winValue=Number(win);\n    if(!game || typeof game!=="string" || !Number.isFinite(betValue) || betValue<=0 || !Number.isFinite(winValue) || winValue<0) throw new RangeError("Invalid progression round");\n    const betPence=Math.round(betValue*100), winPence=Math.round(winValue*100);\n    if(!Number.isSafeInteger(betPence)||!Number.isSafeInteger(winPence)) throw new RangeError("Progression values exceed the safe integer limit");
+    const betValue=Number(bet), winValue=Number(win);
+    if(!game || typeof game!=="string" || !Number.isFinite(betValue) || betValue<=0 || !Number.isFinite(winValue) || winValue<0) throw new RangeError("Invalid progression round");
+    const betPence=Math.round(betValue*100), winPence=Math.round(winValue*100);
+    if(!Number.isSafeInteger(betPence)||!Number.isSafeInteger(winPence)) throw new RangeError("Progression values exceed the safe integer limit");
     const totals={rounds:Math.max(0,Number(state.rounds)||0)+1,wins:Math.max(0,Number(state.wins)||0)+(winPence>0?1:0),wageredPence:Math.max(0,Number(state.wageredPence)||0)+betPence,returnedPence:Math.max(0,Number(state.returnedPence)||0)+winPence,bestWinPence:Math.max(Number(state.bestWinPence)||0,winPence)};
     if(game&&!games.includes(String(game)))games.push(String(game)); totals.uniqueGames=games.length;
     store.setItem(KEY,JSON.stringify({...state,...totals,games})); return totals;
