@@ -5,6 +5,10 @@
   const Roulette = window.LuckyVaultRoulette;
   const NativeWallet = window.LuckyVaultWallet;
   const RouletteTables = window.LuckyVaultRouletteTables || [];
+  const MysteryEvents = window.LuckyVaultMysteryEvents;
+  const BonusLab = window.LuckyVaultBonusLab;
+  const DebugTools = window.LuckyVaultDebugTools;
+  const DEBUG_BUILD = NativeWallet ? NativeWallet.isDebugBuild() : true;
   const DEFAULT_BALANCE = 1000;
   const readNumber = (key, fallback) => {
     const raw = localStorage.getItem(key);
@@ -16,13 +20,16 @@
     try { const value = JSON.parse(localStorage.getItem("lv.history") || "[]"); return Array.isArray(value) ? value : []; }
     catch (_) { return []; }
   };
+  const readObject = (key, fallback) => { try { const v=JSON.parse(localStorage.getItem(key)||"null"); return v && typeof v==="object" ? v : fallback; } catch (_) { return fallback; } };
   const state = {
     balance: NativeWallet ? NativeWallet.getBalancePence() / 100 : readNumber("lv.balance", DEFAULT_BALANCE),
     bet: 1,
     history: readHistory(),
     activeGame: GAMES[0],
     rouletteTable: RouletteTables[0]?.name || "Grand Table",
-    rouletteBet: {type:"straight",value:7}
+    rouletteBet: {type:"straight",value:7},
+    mystery: readObject("lv.mystery", {active:null,history:[]}),
+    debug: readObject("lv.debug", {nextSlot:null,nextRoulette:null,log:[]})
   };
   const $ = id => document.getElementById(id);
   const money = n => "£" + Number(n).toFixed(2);
@@ -53,11 +60,15 @@
   function spin() {
     if (state.balance < state.bet) { $("game-message").textContent = "Not enough virtual credits. Visit The Vault."; return; }
     if (!Engine) { $("game-message").textContent = "Game engine failed to load."; return; }
-    const result = Engine.spin({
+    let result = Engine.spin({
       rows:1, columns:3, symbols,
       paylines:[[[0,0],[1,0],[2,0]]],
       paytable, wildSymbol:"WILD"
     }, Math.round(state.bet * 100));
+    let forced=false;
+    if(DEBUG_BUILD && state.debug.nextSlot){const override=state.debug.nextSlot;state.debug.nextSlot=null;saveDebug();result.grid=[DebugTools.slotOverride(override)];result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");result.payoutPence=override==="win"?Math.round(state.bet*100*8):0;forced=true;logDebug("Forced slot outcome",{result:override});}
+    const eventBoost=MysteryEvents.multiplier(state.mystery.active,"slot");
+    if(eventBoost!==1)result.payoutPence=Engine.applyMultiplier(result.payoutPence,eventBoost);
     const win = result.payoutPence / 100;
     if (NativeWallet) {
       if (!NativeWallet.commitSpin(Math.round(state.bet * 100), result.payoutPence, state.activeGame.id)) {
@@ -71,9 +82,9 @@
       state.balance = Math.round((state.balance - state.bet + win) * 100) / 100;
     }
     $("reels").innerHTML = result.grid[0].map(s => `<div>${symbolArt[s] || "★"}</div>`).join("");
-    $("game-message").textContent = win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.";
-    state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString()});
-    save();
+    $("game-message").textContent = (forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.");
+    state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
+    save();processMysteryRound("slot",win>0);
   }
   function info(title, html) {
     $("info-title").textContent = title;
@@ -98,6 +109,87 @@
     const rows = state.history.slice(0,20).map(h => `<p><strong>${h.game}</strong><br>Bet ${money(h.bet)} · Return ${money(h.win)}</p>`).join("");
     info("Game Records", rows || "No spins recorded yet. Your recent results will appear here.");
   }
+  function saveMystery() { localStorage.setItem("lv.mystery",JSON.stringify(state.mystery)); }
+  function saveDebug() { localStorage.setItem("lv.debug",JSON.stringify(state.debug)); }
+  function logDebug(action,details={}) {
+    state.debug.log=DebugTools.appendLog(state.debug.log,{action,details,at:new Date().toISOString()});
+    saveDebug();
+  }
+  function applyCreditDelta(deltaPence) {
+    if(!Number.isSafeInteger(deltaPence)) return false;
+    if(NativeWallet) {
+      if(!NativeWallet.adjustDemoCredits(deltaPence)) return false;
+      state.balance=NativeWallet.getBalancePence()/100;
+    } else {
+      const next=Math.round(state.balance*100)+deltaPence;
+      if(!DebugTools.validateBalance(next)) return false;
+      state.balance=next/100;
+    }
+    save(); return true;
+  }
+  function awardEventReward(pence,eventName) {
+    if(pence>0 && applyCreditDelta(pence)) logDebug("Mystery event reward",{event:eventName,rewardPence:pence});
+  }
+  function processMysteryRound(gameType,won) {
+    if(!MysteryEvents) return;
+    if(state.mystery.active && state.mystery.active.status==="active") {
+      const result=MysteryEvents.advance(state.mystery.active,{gameType,won});
+      state.mystery.active=result.state;
+      const event=MysteryEvents.getEvent(result.state.eventId);
+      if(result.completed) {
+        state.mystery.history.unshift({eventId:event.id,status:"completed",rewardPence:result.rewardPence,at:new Date().toISOString()});
+        awardEventReward(result.rewardPence,event.name);
+      } else if(result.expired) state.mystery.history.unshift({eventId:event.id,status:"expired",rewardPence:0,at:new Date().toISOString()});
+      state.mystery.history=state.mystery.history.slice(0,30);
+      saveMystery();
+    } else if(Math.random()<0.08) {
+      const event=MysteryEvents.choose();
+      state.mystery.active=MysteryEvents.start(event.id);
+      saveMystery();
+    }
+  }
+  function showMysteryEvents() {
+    const active=state.mystery.active && state.mystery.active.status==="active" ? state.mystery.active : null;
+    const activeEvent=active?MysteryEvents.getEvent(active.eventId):null;
+    const history=state.mystery.history.slice(0,5).map(h=>"<p>"+(MysteryEvents.getEvent(h.eventId)?.name||h.eventId)+" · "+h.status+" · "+money(h.rewardPence/100)+"</p>").join("");
+    const events=MysteryEvents.EVENTS.map(e=>'<button class="event-preview" data-event-preview="'+e.id+'"><strong>'+e.name+'</strong><small>'+e.description+'</small></button>').join("");
+    info("Mystery Events",'<p>Random events may activate after a game round. Progress and rewards are saved locally.</p><section class="event-current"><strong>'+(activeEvent?activeEvent.name:"No active event")+'</strong><p>'+(activeEvent?activeEvent.description:"Play normally and an event may appear.")+'</p><p>'+(active?active.progress+" / "+active.target+" progress · "+active.roundsRemaining+" rounds left":"Events are waiting.")+'</p></section><h3>Event previews</h3><p>Preview starts a local test event immediately.</p><div class="event-list">'+events+'</div><h3>Recent events</h3>'+(history||"<p>No completed events yet.</p>"));
+    $("info-content").querySelectorAll("[data-event-preview]").forEach(b=>b.onclick=()=>{
+      if(state.mystery.active?.status==="active"){ $("info-content").querySelector(".event-current").textContent="Finish or let the current event expire before previewing another.";return; }
+      const event=MysteryEvents.getEvent(b.dataset.eventPreview);
+      state.mystery.active=MysteryEvents.start(event.id);saveMystery();showMysteryEvents();
+    });
+  }
+  function showBonusLab() {
+    const modules=[["free-spins","Free Spins"],["multiplier","Multipliers"],["cascade","Cascades"],["hold-win","Hold & Win"],["pick","Pick Bonus"],["wheel","Prize Wheel"],["collection","Collections"]];
+    info("Bonus Lab",'<p>Run bonus systems independently. These previews do not change your wallet.</p><div class="bonus-buttons">'+modules.map(x=>'<button data-bonus="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><section class="bonus-output" id="bonus-output">Choose a module to preview its result.</section>');
+    $("info-content").querySelectorAll("[data-bonus]").forEach(b=>b.onclick=()=>{
+      try { const result=BonusLab.run(b.dataset.bonus,Engine,Roulette);$("bonus-output").textContent=result.title+"\\n"+result.summary+"\\n"+JSON.stringify(result.detail,null,2); }
+      catch(error){$("bonus-output").textContent="Preview unavailable: "+error.message;}
+    });
+  }
+  function openBackroom() {
+    if(!DEBUG_BUILD){info("Backroom unavailable","Developer controls are disabled in release builds.");return;}
+    const pin=localStorage.getItem("lv.backroom.pin");
+    if(pin && prompt("Enter your optional Backroom PIN")!==pin) return;
+    showBackroom();
+  }
+  function showBackroom() {
+    const log=state.debug.log.slice(0,12).map(e=>"<p><strong>"+e.action+"</strong><small>"+new Date(e.at).toLocaleString()+"</small><br>"+JSON.stringify(e.details)+"</p>").join("");
+    info("The Backroom",'<p><strong>DEVELOPER MODE</strong> · Local simulation controls. Forced results are labelled.</p><p>Balance: <strong>'+money(state.balance)+'</strong></p><div class="debug-control"><label for="debug-amount">Credit adjustment (£)</label><input id="debug-amount" type="number" step="0.01" value="100"><button id="debug-adjust">Apply</button></div><div class="debug-control"><label for="debug-exact">Set exact balance (£)</label><input id="debug-exact" type="number" min="0" step="0.01" value="'+state.balance.toFixed(2)+'"><button id="debug-set">Set balance</button></div><h3>Next slot result</h3><div class="bonus-buttons"><button data-force-slot="win">Force next win</button><button data-force-slot="lose">Force next loss</button></div><h3>Next roulette result</h3><div class="debug-control"><label for="debug-number">Number (0–36)</label><input id="debug-number" type="number" min="0" max="36" value="7"><button id="debug-roulette">Force number</button></div><h3>Backroom PIN</h3><div class="bonus-buttons"><button id="debug-pin-set">Set / change PIN</button><button id="debug-pin-clear">Remove PIN</button></div><h3>Recent debug actions</h3><div class="debug-log">'+(log||"<p>No debug actions recorded.</p>")+'</div>');
+    $("debug-adjust").onclick=()=>{const p=Math.round(Number($("debug-amount").value)*100);if(!Number.isSafeInteger(p)||!applyCreditDelta(p)){alert("Invalid adjustment or balance limit reached.");return;}logDebug("Wallet adjustment",{deltaPence:p});showBackroom();};
+    $("debug-set").onclick=()=>{const target=Math.round(Number($("debug-exact").value)*100);if(!DebugTools.validateBalance(target)){alert("Enter a valid balance.");return;}if(!applyCreditDelta(target-Math.round(state.balance*100))){alert("Wallet update failed.");return;}logDebug("Exact wallet balance set",{balancePence:target});showBackroom();};
+    $("info-content").querySelectorAll("[data-force-slot]").forEach(b=>b.onclick=()=>{state.debug.nextSlot=b.dataset.forceSlot;saveDebug();logDebug("Next slot override queued",{result:b.dataset.forceSlot});showBackroom();});
+    $("debug-roulette").onclick=()=>{const n=Number($("debug-number").value);if(!Number.isInteger(n)||n<0||n>36){alert("Choose a number from 0 to 36.");return;}state.debug.nextRoulette=n;saveDebug();logDebug("Next roulette override queued",{number:n});showBackroom();};
+    $("debug-pin-set").onclick=()=>{const value=prompt("Set a 4–8 digit local PIN");if(value===null)return;if(!/^\d{4,8}$/.test(value)){alert("PIN must contain 4–8 digits.");return;}localStorage.setItem("lv.backroom.pin",value);logDebug("Backroom PIN changed");showBackroom();};
+    $("debug-pin-clear").onclick=()=>{localStorage.removeItem("lv.backroom.pin");logDebug("Backroom PIN removed");showBackroom();};
+  }
+  let logoTapCount=0,logoTapTimer=null;
+  document.querySelector(".brand-mark").addEventListener("click",()=>{
+    logoTapCount++;clearTimeout(logoTapTimer);
+    if(logoTapCount>=7){logoTapCount=0;openBackroom();}
+    else logoTapTimer=setTimeout(()=>logoTapCount=0,1800);
+  });
   function showSettings() {
     info("Settings", "Lucky Vault is designed to run offline. Sound, graphics, accessibility and performance controls will be added in later development phases.");
   }
@@ -121,7 +213,9 @@
     if (state.balance < state.bet) { $("roulette-result").textContent="Not enough virtual credits."; return; }
     const bet = { ...state.rouletteBet, amountPence:Math.round(state.bet*100) };
     if (!Roulette.validBet(bet)) { $("roulette-result").textContent="Choose a valid bet."; return; }
-    const number = Roulette.spin();
+    let number;
+    if(DEBUG_BUILD && Number.isInteger(state.debug.nextRoulette)){number=state.debug.nextRoulette;state.debug.nextRoulette=null;saveDebug();logDebug("Forced roulette result",{number});}
+    else number=Roulette.spin();
     const result = Roulette.settle(number,[bet])[0];
     const payout = result.payoutPence/100;
     if (NativeWallet) {
@@ -137,7 +231,8 @@
     }
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     save();
-    $("roulette-result").textContent = `The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
+    $("roulette-result").textContent = `${DEBUG_BUILD && state.debug.log[0]?.action==="Forced roulette result"?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
+    processMysteryRound("roulette",result.win);
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
   $("close-game").onclick = () => $("game-dialog").close();
@@ -145,7 +240,7 @@
   $("spin").onclick = spin;
   $("bet-down").onclick = () => { state.bet=Math.max(.1,Math.round((state.bet-.5)*100)/100);updateBet(); };
   $("bet-up").onclick = () => { state.bet=Math.min(100,Math.round((state.bet+.5)*100)/100);updateBet(); };
-  document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings}[b.dataset.panel]||showSettings)()));
+  document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings,mystery:showMysteryEvents,bonus:showBonusLab}[b.dataset.panel]||showSettings)()));
   document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x===b));
     if(b.dataset.nav==="vault")showVault();
