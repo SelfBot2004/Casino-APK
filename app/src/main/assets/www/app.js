@@ -3,6 +3,7 @@
   const GAMES = window.LuckyVaultCatalog || [];
   const Engine = window.LuckyVaultEngine;
   const Roulette = window.LuckyVaultRoulette;
+  const NativeWallet = window.LuckyVaultWallet;
   const DEFAULT_BALANCE = 1000;
   const readNumber = (key, fallback) => {
     const raw = localStorage.getItem(key);
@@ -15,7 +16,7 @@
     catch (_) { return []; }
   };
   const state = {
-    balance: readNumber("lv.balance", DEFAULT_BALANCE),
+    balance: NativeWallet ? NativeWallet.getBalancePence() / 100 : readNumber("lv.balance", DEFAULT_BALANCE),
     bet: 1,
     history: readHistory(),
     activeGame: GAMES[0],
@@ -51,14 +52,23 @@
   function spin() {
     if (state.balance < state.bet) { $("game-message").textContent = "Not enough virtual credits. Visit The Vault."; return; }
     if (!Engine) { $("game-message").textContent = "Game engine failed to load."; return; }
-    state.balance = Math.round((state.balance - state.bet) * 100) / 100;
     const result = Engine.spin({
       rows:1, columns:3, symbols,
       paylines:[[[0,0],[1,0],[2,0]]],
       paytable, wildSymbol:"WILD"
     }, Math.round(state.bet * 100));
     const win = result.payoutPence / 100;
-    state.balance = Math.round((state.balance + win) * 100) / 100;
+    if (NativeWallet) {
+      if (!NativeWallet.commitSpin(Math.round(state.bet * 100), result.payoutPence, state.activeGame.id)) {
+        state.balance = NativeWallet.getBalancePence() / 100;
+        renderBalance();
+        $("game-message").textContent = "The wallet could not commit this spin. No credits were changed.";
+        return;
+      }
+      state.balance = NativeWallet.getBalancePence() / 100;
+    } else {
+      state.balance = Math.round((state.balance - state.bet + win) * 100) / 100;
+    }
     $("reels").innerHTML = result.grid[0].map(s => `<div>${symbolArt[s] || "★"}</div>`).join("");
     $("game-message").textContent = win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.";
     state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString()});
@@ -71,8 +81,17 @@
   }
   function showVault() {
     info("The Vault", `<p>Virtual-credit balance: <strong>${money(state.balance)}</strong></p><p>Credits are simulated and have no cash value. These local test controls do not involve real payments.</p><div class="balance-actions"><button data-add="10">Add £10</button><button data-add="100">Add £100</button><button data-add="1000">Add £1,000</button><button data-reset="1">Reset balance</button></div>`);
-    $("info-content").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { state.balance = Math.round((state.balance + Number(b.dataset.add)) * 100) / 100; save(); showVault(); });
-    $("info-content").querySelector("[data-reset]").onclick = () => { state.balance = DEFAULT_BALANCE; save(); showVault(); };
+    $("info-content").querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
+      const delta = Math.round(Number(b.dataset.add) * 100);
+      if (NativeWallet) { if (!NativeWallet.adjustDemoCredits(delta)) return; state.balance = NativeWallet.getBalancePence() / 100; }
+      else state.balance = Math.round((state.balance + delta / 100) * 100) / 100;
+      save(); showVault();
+    });
+    $("info-content").querySelector("[data-reset]").onclick = () => {
+      if (NativeWallet) { NativeWallet.resetDemoCredits(); state.balance = NativeWallet.getBalancePence() / 100; }
+      else state.balance = DEFAULT_BALANCE;
+      save(); showVault();
+    };
   }
   function showRecords() {
     const rows = state.history.slice(0,20).map(h => `<p><strong>${h.game}</strong><br>Bet ${money(h.bet)} · Return ${money(h.win)}</p>`).join("");
@@ -96,11 +115,20 @@
     if (state.balance < state.bet) { $("roulette-result").textContent="Not enough virtual credits."; return; }
     const bet = { ...state.rouletteBet, amountPence:Math.round(state.bet*100) };
     if (!Roulette.validBet(bet)) { $("roulette-result").textContent="Choose a valid bet."; return; }
-    state.balance = Math.round((state.balance-state.bet)*100)/100;
     const number = Roulette.spin();
     const result = Roulette.settle(number,[bet])[0];
     const payout = result.payoutPence/100;
-    state.balance = Math.round((state.balance+payout)*100)/100;
+    if (NativeWallet) {
+      if (!NativeWallet.commitSpin(Math.round(state.bet*100), result.payoutPence, "olympus-wheel")) {
+        state.balance = NativeWallet.getBalancePence()/100;
+        renderBalance();
+        $("roulette-result").textContent = "The wallet could not commit this round. No credits were changed.";
+        return;
+      }
+      state.balance = NativeWallet.getBalancePence()/100;
+    } else {
+      state.balance = Math.round((state.balance-state.bet+payout)*100)/100;
+    }
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     save();
     $("roulette-result").textContent = `The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
