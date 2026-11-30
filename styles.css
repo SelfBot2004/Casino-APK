@@ -83,3 +83,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .reels .reel-window{height:90px!important;display:block!important}
 .reels .reel-strip{display:flex!important;flex-direction:column!important;align-items:stretch!important;height:max-content!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 .reels .reel-cell{height:90px!important;min-height:90px!important;display:grid!important;place-items:center!important}
+
+/* Original lightweight roulette wheel and ball motion */
+.roulette-stage{height:220px;display:grid;place-items:center;position:relative;margin:12px auto 18px;overflow:hidden}
+.roulette-wheel{width:190px;height:190px;position:relative;border:9px double #c49a55;border-radius:50%;background:radial-gradient(circle,#315b43 0 38%,#17402d 39% 100%);box-shadow:0 0 24px #d6a54b22,inset 0 0 0 3px #171a18;transform:rotate(0deg)}
+.roulette-pocket{position:absolute;left:50%;top:50%;width:18px;height:14px;margin:-7px 0 0 -9px;text-align:center;font-size:7px;font-weight:900;color:#fff;line-height:14px;transform:rotate(var(--pocket-angle)) translateY(-78px) rotate(calc(-1 * var(--pocket-angle)))}
+.roulette-pocket.red{color:#ff8b8b}.roulette-pocket.black{color:#f4f0e8}.roulette-pocket.green{color:#8cffb7}
+.roulette-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border:3px double #d8b56e;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#76552a,#211b12);color:#f3d28a;font-size:13px;font-weight:900;box-shadow:0 0 16px #0008}
+.roulette-ball{position:absolute;top:10px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#fff7d9;box-shadow:0 0 8px #fff;transform-origin:4px 100px;opacity:0}
+.roulette-wheel.is-spinning{animation:rouletteWheelSpin 2.3s cubic-bezier(.12,.72,.14,1) forwards}
+.roulette-ball.is-spinning{opacity:1;animation:rouletteBallSpin 2.3s cubic-bezier(.18,.7,.16,1) forwards}
+@keyframes rouletteWheelSpin{from{transform:rotate(0deg)}to{transform:rotate(var(--wheel-stop,1800deg))}}
+@keyframes rouletteBallSpin{0%{transform:rotate(0deg)}72%{transform:rotate(-1260deg)}100%{transform:rotate(-1440deg)}}
+@media(prefers-reduced-motion:reduce){.roulette-wheel.is-spinning,.roulette-ball.is-spinning{animation:none!important;transform:none!important}}
