@@ -262,3 +262,14 @@ test("roulette room includes a real numbered wheel and result-aligned spin anima
   assert.match(styles,/@keyframes rouletteWheelSpin/);
   assert.match(styles,/@keyframes rouletteBallSpin/);
 });
+
+test("Mystery Event reward claims validate the actual event reward and target",()=>{
+  const complete={...events.start("vault-break-in"),status:"completed",progress:3,rewardPence:6000,claimed:false};
+  assert.equal(events.claimReward({...complete,rewardPence:999999}),null);
+  assert.equal(events.claimReward({...complete,progress:1}),null);
+  assert.equal(events.claimReward(complete).claimed,true);
+});
+test("Mystery Event chooser clamps invalid random samples safely",()=>{
+  assert.equal(events.choose(()=>NaN).id,"golden-hour");
+  assert.equal(events.choose(()=>2).id,"vault-break-in");
+});
