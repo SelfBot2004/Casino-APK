@@ -344,3 +344,9 @@ test("Phase 2 settings persist turbo spin and optional win haptics",()=>{
   assert.match(app,/turboSpin:"Turbo spin"/);
   assert.match(app,/navigator\.vibrate/);
 });
+
+test("Phase 2 reel animation avoids nested competing transforms",()=>{
+  const styles=fs.readFileSync("styles.css","utf8");
+  assert.match(styles,/contain:layout paint/);
+  assert.match(styles,/reel-strip \.reel-cell\{animation:none!important;transform:none!important;filter:none!important/);
+});
