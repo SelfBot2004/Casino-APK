@@ -60,19 +60,21 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
+    private fun navigateBackOrFinish() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
+        else finish()
+    }
+
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
         if (!::webView.isInitialized) {
-            super.onBackPressed()
+            finish()
             return
         }
         webView.evaluateJavascript(
             "(function(){var dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true;}return false;})()"
         ) { result ->
-            if (result != "true") {
-                if (webView.canGoBack()) webView.goBack()
-                else super.onBackPressed()
-            }
+            if (result != "true") navigateBackOrFinish()
         }
     }
 
