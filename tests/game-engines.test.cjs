@@ -273,3 +273,15 @@ test("Mystery Event chooser clamps invalid random samples safely",()=>{
   assert.equal(events.choose(()=>NaN).id,"golden-hour");
   assert.equal(events.choose(()=>2).id,"vault-break-in");
 });
+
+test("Backroom animation speed scales motion in the expected direction",()=>{
+  const styles=fs.readFileSync("styles.css","utf8");
+  assert.match(styles,/slotReelTravel calc\(\.24s \/ var\(--debug-motion-speed,1\)\)/);
+  assert.match(styles,/rouletteWheelSpin calc\(2\.3s \/ var\(--debug-motion-speed,1\)\)/);
+  assert.match(styles,/transition-duration:calc\(120ms \/ var\(--debug-motion-speed,1\)\)/);
+});
+test("Android hardware back closes an open dialog before finishing the activity",()=>{
+  const activity=fs.readFileSync("app/src/main/java/com/luckyvault/app/MainActivity.kt","utf8");
+  assert.match(activity,/document\.querySelector\('dialog\[open\]'\)/);
+  assert.match(activity,/if \(result != "true"\) navigateBackOrFinish\(\)/);
+});
