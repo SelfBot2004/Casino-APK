@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="Lucky Vault — offline casino simulator with virtual credits only.">
+  <title>Lucky Vault</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">♛</div>
+      <div class="brand-copy"><span class="eyebrow">OFFLINE ARCADE</span><h1>LUCKY VAULT</h1></div>
+      <div class="wallet"><span>VAULT BALANCE</span><strong id="balance">£1,000.00</strong></div>
+    </header>
+
+    <main>
+      <section class="hero panel">
+        <div class="hero-copy">
+          <span class="eyebrow gold">WELCOME TO THE VAULT</span>
+          <h2>Your games.<br><em>Your rules.</em></h2>
+          <p>A collection of casino-inspired games played with virtual credits. No real money, no internet required.</p>
+          <button class="primary" id="play-featured">PLAY FEATURED GAME <span>→</span></button>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="coin coin-one">£</div><div class="coin coin-two">★</div><div class="vault-door">♛</div></div>
+      </section>
+
+      <section class="section-heading"><div><span class="eyebrow">CHOOSE YOUR GAME</span><h2>The Lobby</h2></div><span class="count">01 / 30 READY TO EXPAND</span></section>
+      <section class="game-grid" id="game-grid" aria-label="Available games"></section>
+
+      <section class="section-heading"><div><span class="eyebrow">YOUR CASINO</span><h2>Quick access</h2></div></section>
+      <section class="quick-grid">
+        <button class="quick-card" data-panel="vault"><span>◈</span><strong>The Vault</strong><small>Manage virtual credits</small></button>
+        <button class="quick-card" data-panel="records"><span>▤</span><strong>Game Records</strong><small>Recent play history</small></button>
+        <button class="quick-card" data-panel="settings"><span>⚙</span><strong>Settings</strong><small>Sound and preferences</small></button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="active" data-nav="lobby"><span>⌂</span>Lobby</button>
+      <button data-nav="slots"><span>▦</span>Slots</button>
+      <button data-nav="roulette"><span>◎</span>Roulette</button>
+      <button data-nav="vault"><span>◈</span>Vault</button>
+    </nav>
+  </div>
+
+  <dialog id="game-dialog" class="game-dialog">
+    <div class="dialog-top"><div><span class="eyebrow gold">LUCKY VAULT ORIGINAL</span><h2 id="game-title">Golden Goal Jungle</h2></div><button class="icon-button" id="close-game" aria-label="Close game">✕</button></div>
+    <p class="game-subtitle">Demo slot · Virtual credits only</p>
+    <div class="reels" id="reels"><div>⚽</div><div>👑</div><div>🐒</div></div>
+    <div class="game-message" id="game-message" aria-live="polite">Line up the symbols and see what lands.</div>
+    <div class="bet-row"><button class="secondary" id="bet-down" aria-label="Decrease bet">−</button><div><small>BET PER SPIN</small><strong id="bet-value">£1.00</strong></div><button class="secondary" id="bet-up" aria-label="Increase bet">+</button></div>
+    <button class="primary spin-button" id="spin">SPIN <span>↻</span></button>
+    <small class="disclaimer">For entertainment only. Credits have no cash value.</small>
+  </dialog>
+
+  <dialog id="info-dialog" class="game-dialog compact-dialog">
+    <div class="dialog-top"><div><span class="eyebrow gold">LUCKY VAULT</span><h2 id="info-title">The Vault</h2></div><button class="icon-button" id="close-info" aria-label="Close">✕</button></div>
+    <div id="info-content"></div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
