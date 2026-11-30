@@ -55,6 +55,12 @@
     <div class="reels" id="reels"><div>⚽</div><div>👑</div><div>🐒</div></div>
     <div class="game-message" id="game-message" aria-live="polite">Line up the symbols and see what lands.</div>
     <div class="bet-row"><button class="secondary" id="bet-down" aria-label="Decrease bet">−</button><div><small>BET PER SPIN</small><strong id="bet-value">£1.00</strong></div><button class="secondary" id="bet-up" aria-label="Increase bet">+</button></div>
+    <div class="slot-controls">
+      <div class="bet-presets" id="bet-preset" aria-label="Bet presets">
+        <button class="secondary" data-bet="0.1">10p</button><button class="secondary" data-bet="0.5">50p</button><button class="secondary" data-bet="1">£1</button><button class="secondary" data-bet="5">£5</button><button class="secondary" data-bet="10">£10</button>
+      </div>
+      <div class="auto-row"><label for="auto-count">AUTO ROUNDS</label><select id="auto-count"><option value="10">10 spins</option><option value="25">25 spins</option><option value="50">50 spins</option></select><button class="secondary" id="auto-spin">AUTO SPIN</button></div>
+    </div>
     <button class="primary spin-button" id="spin">SPIN <span>↻</span></button>
     <small class="disclaimer">For entertainment only. Credits have no cash value.</small>
   </dialog>
