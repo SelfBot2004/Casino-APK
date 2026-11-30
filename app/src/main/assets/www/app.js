@@ -374,10 +374,6 @@
       }
       setTimeout(reveal,reduced?0:2300);
     } catch(error) {
-        $("roulette-result").textContent="Round settled, but some records could not be saved: "+error.message;
-      }
-      setTimeout(unlock,650);
-    } catch(error) {
       $("roulette-result").textContent="Roulette round could not be settled: "+error.message;
       unlock();
     }
