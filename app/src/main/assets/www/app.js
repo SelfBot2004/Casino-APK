@@ -126,7 +126,7 @@
     };
     button.disabled=true;button.textContent="SPINNING…";
     let result,forced=false,eventBoost=1;
-    const reduced=preferences.reduceMotion||state.debug.reduceMotion;
+    const reduced=preferences.reduceMotion||state.debug.reduceMotion||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const turbo=!!preferences.turboSpin;
     const spinDuration=reduced?0:(turbo?620:1420);
     const stopTimers=[];
@@ -412,7 +412,7 @@
       state.roulettePrison=settlement.imprisoned;
       state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});state.history=state.history.slice(0,100);
       const wheel=$("roulette-wheel"),ball=$("roulette-ball"),pocketIndex=Roulette.WHEEL.indexOf(number);
-      const reduced=preferences.reduceMotion||state.debug.reduceMotion;
+      const reduced=preferences.reduceMotion||state.debug.reduceMotion||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       if(wheel&&!reduced){
         wheel.style.setProperty("--wheel-stop",(1800-pocketIndex*360/37)+"deg");
         wheel.classList.remove("is-spinning");void wheel.offsetWidth;wheel.classList.add("is-spinning");
@@ -440,9 +440,14 @@
   $("play-featured").onclick = () => openGame(GAMES[0]);
   $("close-game").onclick = () => {stopAutoSpin();$("game-dialog").close();};
   $("close-info").onclick = () => $("info-dialog").close();
-  $("spin").onclick = spin;\n  $("auto-spin").onclick = () => {if(autoSpinsRemaining>0){stopAutoSpin("Auto-spin stopped.");return;}autoSpinsRemaining=autoSpinBatch;$("auto-spin").textContent="AUTO · "+autoSpinsRemaining;$("auto-spin").classList.add("is-active");spin();};\n  $("auto-count").onchange = e => {autoSpinBatch=Number(e.target.value)||10;};\n  $("bet-preset").querySelectorAll("[data-bet]").forEach(b=>b.onclick=()=>{state.bet=Number(b.dataset.bet);updateBet();});
+  $("spin").onclick = spin;
+  $("auto-spin").onclick = () => {if(autoSpinsRemaining>0){stopAutoSpin("Auto-spin stopped.");return;}autoSpinsRemaining=autoSpinBatch;$("auto-spin").textContent="AUTO · "+autoSpinsRemaining;$("auto-spin").classList.add("is-active");spin();};
+  $("auto-count").onchange = e => {autoSpinBatch=Number(e.target.value)||10;};
+  $("bet-preset").querySelectorAll("[data-bet]").forEach(b=>b.onclick=()=>{state.bet=Number(b.dataset.bet);updateBet();});
   $("bet-down").onclick = () => { state.bet=Math.max(.1,Math.round((state.bet-.5)*100)/100);updateBet(); };
-  $("bet-up").onclick = () => { state.bet=Math.min(100,Math.round((state.bet+.5)*100)/100);updateBet(); };\n  $("game-dialog").addEventListener("close",()=>stopAutoSpin());\n  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAutoSpin("Auto-spin paused when Lucky Vault is in the background.");});
+  $("bet-up").onclick = () => { state.bet=Math.min(100,Math.round((state.bet+.5)*100)/100);updateBet(); };
+  $("game-dialog").addEventListener("close",()=>stopAutoSpin());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAutoSpin("Auto-spin paused when Lucky Vault is in the background.");});
   document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings,mystery:showMysteryEvents,bonus:showBonusLab,daily:showDailyReward}[b.dataset.panel]||showSettings)()));
   document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x===b));
