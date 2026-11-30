@@ -116,3 +116,53 @@ test("debug slot overrides are explicitly deterministic", () => {
   assert.deepEqual(debugTools.slotOverride("lose"),["A","K","Q"]);
   assert.equal(debugTools.slotOverride("other"),null);
 });
+
+const progressionModule = require("../app/src/main/assets/www/progression.js");
+const settingsModule = require("../app/src/main/assets/www/settings.js");
+const audioModule = require("../app/src/main/assets/www/audio.js");
+function createMemoryStore() {
+  const values=new Map();
+  return {getItem:key=>values.has(key)?values.get(key):null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
+}
+test("all-wild lines use the highest available paying symbol",()=>{
+  assert.equal(engine.evaluateLine([["WILD","WILD","WILD"]],[[0,0],[1,0],[2,0]],{A:{3:5},K:{3:8}}).multiplier,8);
+});
+test("slot engine rejects unsafe bets and invalid grid dimensions",()=>{
+  assert.throws(()=>engine.spin({rows:1,columns:1,symbols:["A"]},Number.MAX_SAFE_INTEGER+1),RangeError);
+  assert.throws(()=>engine.makeGrid({rows:99,columns:1,symbols:["A"]}),RangeError);
+});
+test("roulette enforces wallet bet bounds and supports La Partage on zero",()=>{
+  assert.equal(roulette.validBet({type:"red",value:null,amountPence:10000001}),false);
+  assert.equal(roulette.settle(0,[{type:"red",value:null,amountPence:101}],{rule:"la-partage"})[0].payoutPence,50);
+  assert.equal(roulette.settle(0,[{type:"red",value:null,amountPence:100}])[0].payoutPence,0);
+});
+test("lifetime progression survives the recent-history cap",()=>{
+  const store=createMemoryStore();
+  for(let i=0;i<105;i++)progressionModule.recordRound("game-"+(i%5),1,i===0?60:0,store);
+  const result=progressionModule.evaluate([],store);
+  assert.equal(result.stats.rounds,105);
+  assert.equal(result.stats.uniqueGames,5);
+  assert.ok(result.achievements.some(x=>x.id==="hundred-rounds"));
+  assert.ok(result.achievements.some(x=>x.id==="big-return"));
+});
+test("achievement rewards can only be claimed once",()=>{
+  const store=createMemoryStore();progressionModule.recordRound("x",1,0,store);
+  assert.equal(progressionModule.claimAchievement("first-spin",store).rewardPence,250);
+  assert.equal(progressionModule.claimAchievement("first-spin",store),null);
+});
+test("daily rewards are once per local day and streak increments",()=>{
+  const store=createMemoryStore(), day=new Date(2026,10,29,12), next=new Date(2026,10,30,12);
+  assert.equal(progressionModule.claimDaily(store,day).rewardPence,1000);
+  assert.equal(progressionModule.claimDaily(store,day),null);
+  assert.equal(progressionModule.claimDaily(store,next).streak,2);
+});
+test("settings persist only known boolean preferences",()=>{
+  const store=createMemoryStore(), value=settingsModule.save({sound:true,highContrast:1,unknown:true},store);
+  assert.equal(value.sound,true);assert.equal(value.highContrast,true);assert.equal("unknown" in value,false);
+  assert.equal(settingsModule.load(store).sound,true);
+});
+test("audio cues are safely disabled by default",()=>{
+  assert.equal(audioModule.play("tap"),false);
+  audioModule.setEnabled(false);
+  assert.equal(audioModule.play("win"),false);
+});
