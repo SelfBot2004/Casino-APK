@@ -26,7 +26,7 @@ interface WalletDao {
         val current = getBalancePence()
         if (betPence <= 0L || payoutPence < 0L || current < betPence) return false
         val updated = current - betPence + payoutPence
-        if (updated < 0L) return false
+        if (updated < 0L || updated > 99_999_999_999L) return false
         updateBalance(updated)
         insertTransaction(
             WalletTransactionEntity(
