@@ -7,14 +7,18 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.app.Activity
 import androidx.webkit.WebViewAssetLoader
+import androidx.room.Room
+import com.luckyvault.app.data.LuckyVaultDatabase
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
+    private lateinit var database: LuckyVaultDatabase
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        database = Room.databaseBuilder(applicationContext, LuckyVaultDatabase::class.java, "lucky-vault.db").build()
         assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
@@ -40,6 +44,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+        webView.addJavascriptInterface(WalletBridge(database), "LuckyVaultWallet")
         setContentView(webView)
         if (savedInstanceState == null) {
             webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
