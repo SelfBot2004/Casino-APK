@@ -73,41 +73,64 @@
   let spinInProgress=false;
   function spin() {
     if(spinInProgress)return;
-    if (state.balance < state.bet) { $("game-message").textContent = "Not enough virtual credits. Visit The Vault."; return; }
-    if (!Engine) { $("game-message").textContent = "Game engine failed to load."; return; }
+    const betPence=Math.round(state.bet*100);
+    if(!Number.isSafeInteger(betPence)||betPence<=0||betPence>10_000_000){$("game-message").textContent="Choose a valid virtual bet.";return;}
+    if(state.balance<state.bet){$("game-message").textContent="Not enough virtual credits. Visit The Vault.";return;}
+    if(!Engine){$("game-message").textContent="Game engine failed to load.";return;}
     spinInProgress=true;
-    const button=$("spin"), reelBox=$("reels");
+    const button=$("spin"),reelBox=$("reels");
+    const unlock=()=>{spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";};
     button.disabled=true;button.textContent="SPINNING…";
-    reelBox.classList.add("is-spinning");
-    reelBox.innerHTML=Array.from({length:3},(_,i)=>{
-      const strip=Array.from({length:12},()=>symbols[Math.floor(Math.random()*symbols.length)]);
-      return "<div class='reel-window' style='--reel-index:"+i+"'><div class='reel-strip'>"+strip.map(s=>"<span class='reel-cell'>"+(symbolArt[s]||"★")+"</span>").join("")+"</div></div>";
-    }).join("");
-    $("game-message").textContent="Reels in motion…";
-    let result=Engine.spin({rows:1,columns:3,symbols,paylines:[[[0,0],[1,0],[2,0]]],paytable,wildSymbol:"WILD"},Math.round(state.bet*100));
-    let forced=false;
-    if(DEBUG_BUILD && state.debug.nextSlot){const override=state.debug.nextSlot;state.debug.nextSlot=null;saveDebug();result.grid=[DebugTools.slotOverride(override)];result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");result.payoutPence=override==="win"?Math.round(state.bet*100*8):0;forced=true;logDebug("Forced slot outcome",{result:override});}
-    const eventBoost=MysteryEvents.multiplier(state.mystery.active,"slot");
-    if(eventBoost!==1)result.payoutPence=Engine.applyMultiplier(result.payoutPence,eventBoost);
+    let result,forced=false,eventBoost=1;
+    try {
+      reelBox.classList.add("is-spinning");
+      reelBox.innerHTML=Array.from({length:3},(_,i)=>{
+        const strip=Array.from({length:12},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+        return "<div class='reel-window' style='--reel-index:"+i+"'><div class='reel-strip'>"+strip.map(s=>"<span class='reel-cell'>"+(symbolArt[s]||"★")+"</span>").join("")+"</div></div>";
+      }).join("");
+      $("game-message").textContent="Reels in motion…";
+      result=Engine.spin({rows:1,columns:3,symbols,paylines:[[[0,0],[1,0],[2,0]]],paytable,wildSymbol:"WILD"},betPence);
+      if(DEBUG_BUILD&&state.debug.nextSlot){
+        const override=state.debug.nextSlot;
+        const forcedGrid=DebugTools.slotOverride(override);
+        if(forcedGrid){
+          state.debug.nextSlot=null;saveDebug();
+          result.grid=[forcedGrid];
+          result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");
+          result.payoutPence=override==="win"?Math.round(betPence*8):0;
+          forced=true;logDebug("Forced slot outcome",{result:override});
+        }
+      }
+      eventBoost=MysteryEvents?MysteryEvents.multiplier(state.mystery.active,"slot"):1;
+      if(eventBoost!==1)result.payoutPence=Engine.applyMultiplier(result.payoutPence,eventBoost);
+      if(!Number.isSafeInteger(result.payoutPence)||result.payoutPence<0)throw new RangeError("Invalid slot payout");
+    } catch(error) {
+      reelBox.classList.remove("is-spinning");
+      $("game-message").textContent="Spin could not be calculated: "+error.message;
+      unlock();return;
+    }
     const win=result.payoutPence/100;
     const finish=()=>{
-      reelBox.classList.remove("is-spinning");
-      reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+(symbolArt[s]||"★")+"</span></div>").join("");
-      if(NativeWallet){
-        if(!NativeWallet.commitSpin(Math.round(state.bet*100),result.payoutPence,state.activeGame.id)){
-          state.balance=NativeWallet.getBalancePence()/100;renderBalance();
-          $("game-message").textContent="The wallet could not commit this spin. No credits were changed.";
-          spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";return;
-        }
-        state.balance=NativeWallet.getBalancePence()/100;
-      } else state.balance=Math.round((state.balance-state.bet+win)*100)/100;
-      $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?"You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
-      state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
-      Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);
-      save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");
-      spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";
+      try {
+        reelBox.classList.remove("is-spinning");
+        reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+(symbolArt[s]||"★")+"</span></div>").join("");
+        if(NativeWallet){
+          if(!NativeWallet.commitSpin(betPence,result.payoutPence,state.activeGame.id)){
+            state.balance=NativeWallet.getBalancePence()/100;renderBalance();
+            $("game-message").textContent="The wallet could not commit this spin. No credits were changed.";
+            return;
+          }
+          state.balance=NativeWallet.getBalancePence()/100;
+        } else state.balance=Math.round((state.balance-state.bet+win)*100)/100;
+        $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?"You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
+        state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
+        try { if(Progression)Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin"); }
+        catch(error){$("game-message").textContent+=" Round settled, but some records could not be saved.";}
+      } catch(error) {
+        $("game-message").textContent="The round encountered a display or record error: "+error.message;
+      } finally { unlock(); }
     };
-    if(preferences.reduceMotion)finish();else setTimeout(finish,1050);
+    if(preferences.reduceMotion||state.debug.reduceMotion)finish();else setTimeout(finish,1050);
   }
   function info(title, html) {
     $("info-title").textContent = title;
@@ -133,13 +156,21 @@
     const rows=state.history.slice(0,20).map(h=>"<article class='record-row'><strong>"+h.game+"</strong><span>Bet "+money(h.bet)+" · Return "+money(h.win)+"</span><small>"+new Date(h.time).toLocaleString()+"</small></article>").join("");
     const achievements=report.achievements.map(x=>"<article class='achievement "+(x.claimed?"is-claimed":"")+"'><strong>"+x.name+"</strong><span>"+x.description+"</span><small>"+(x.claimed?"Claimed":"Unlocked · "+money(x.rewardPence/100))+"</small>"+(x.claimed?"":"<button data-achievement='"+x.id+"'>Claim reward</button>")+"</article>").join("");
     info("Game Records","<section class='stats-grid'><div><strong>"+s.rounds+"</strong><small>Rounds</small></div><div><strong>"+s.wins+"</strong><small>Winning rounds</small></div><div><strong>"+money(s.wageredPence/100)+"</strong><small>Total wagered</small></div><div><strong>"+money(s.returnedPence/100)+"</strong><small>Total returned</small></div><div><strong>"+money(s.bestWinPence/100)+"</strong><small>Best return</small></div><div><strong>"+s.uniqueGames+"</strong><small>Games tried</small></div></section><h3>Achievements</h3>"+(achievements||"<p>Play a few rounds to unlock achievements.</p>")+"<h3>Recent rounds</h3>"+(rows||"<p>No rounds recorded yet.</p>"));
-    $("info-content").querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>{const eligible=Progression.evaluate(state.history,localStorage).achievements.find(x=>x.id===b.dataset.achievement);if(!eligible||Math.round(state.balance*100)+eligible.rewardPence>99999999999){alert("Reward cannot be claimed at the current balance.");return;}const prize=Progression.claimAchievement(b.dataset.achievement,localStorage);if(prize&&applyCreditDelta(prize.rewardPence)){Audio&&Audio.play("win");showRecords();}else alert("Could not claim this reward.");});
+    $("info-content").querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>{const eligible=Progression.evaluate(state.history,localStorage).achievements.find(x=>x.id===b.dataset.achievement);if(!eligible||Math.round(state.balance*100)+eligible.rewardPence>99999999999){alert("Reward cannot be claimed at the current balance.");return;}const prize=eligible;if(!applyCreditDelta(prize.rewardPence)){alert("Wallet limit reached; spend some credits before claiming.");return;}const claimed=Progression.claimAchievement(b.dataset.achievement,localStorage);if(claimed){Audio&&Audio.play("win");showRecords();}else{applyCreditDelta(-prize.rewardPence);alert("Could not claim this reward.");}});
   }
   function showDailyReward() {
     const status=Progression.dailyStatus(localStorage);
     info("Daily Vault","<section class='daily-reward'><strong>"+(status.canClaim?"Your daily virtual-credit bonus is ready":"Today's bonus has already been claimed")+"</strong><p>Rewards start at £10.00 and increase by £2.50 for each consecutive day, up to £25.00.</p><p>Current streak: "+status.streak+" day(s)</p><button class='primary' id='daily-claim' "+(status.canClaim?"":"disabled")+">"+(status.canClaim?"CLAIM DAILY BONUS":"CLAIMED TODAY")+"</button></section><p>Daily bonuses are local simulated credits and have no cash value.</p>");
     const claim=$("daily-claim");
-    if(claim) claim.onclick=()=>{const daily=Progression.dailyStatus(localStorage);const expected=1000+Math.max(0,Math.min(6,daily.streak))*250;if(Math.round(state.balance*100)+expected>99999999999){alert("The wallet is at its maximum balance.");return;}const reward=Progression.claimDaily(localStorage);if(!reward)return;if(!applyCreditDelta(reward.rewardPence)){alert("Wallet limit reached; bonus was not added.");return;}Audio&&Audio.play("win");showDailyReward();};
+    if(claim)claim.onclick=()=>{
+      const current=Progression.dailyStatus(localStorage);
+      if(!current.canClaim)return;
+      const expected=1000+Math.max(0,Math.min(6,current.streak))*250;
+      if(!applyCreditDelta(expected)){alert("Wallet limit reached; spend some credits before claiming.");return;}
+      const reward=Progression.claimDaily(localStorage);
+      if(!reward){applyCreditDelta(-expected);alert("Today's reward was already claimed.");return;}
+      Audio&&Audio.play("win");showDailyReward();
+    };
   }
   state.debug.animationSpeed = state.debug.animationSpeed || 1;
   state.debug.reduceMotion = !!state.debug.reduceMotion;
@@ -163,35 +194,45 @@
     }
     save(); return true;
   }
-  function awardEventReward(pence,eventName) {
-    if(pence>0 && applyCreditDelta(pence)) logDebug("Mystery event reward",{event:eventName,rewardPence:pence});
+  function claimMysteryReward() {
+    const active=state.mystery.active;
+    if(!active||active.status!=="completed"||active.claimed||!MysteryEvents)return false;
+    if(!applyCreditDelta(active.rewardPence))return false;
+    state.mystery.active=MysteryEvents.claimReward(active);
+    state.mystery.history.unshift({eventId:active.eventId,status:"reward-claimed",rewardPence:active.rewardPence,at:new Date().toISOString()});
+    state.mystery.history=state.mystery.history.slice(0,30);
+    saveMystery();return true;
   }
   function processMysteryRound(gameType,won) {
-    if(!MysteryEvents) return;
-    if(state.mystery.active && state.mystery.active.status==="active") {
-      const result=MysteryEvents.advance(state.mystery.active,{gameType,won});
+    if(!MysteryEvents)return;
+    const active=state.mystery.active;
+    if(active&&active.status==="active") {
+      const result=MysteryEvents.advance(active,{gameType,won});
       state.mystery.active=result.state;
       const event=MysteryEvents.getEvent(result.state.eventId);
       if(result.completed) {
         state.mystery.history.unshift({eventId:event.id,status:"completed",rewardPence:result.rewardPence,at:new Date().toISOString()});
-        awardEventReward(result.rewardPence,event.name);
+        claimMysteryReward();
       } else if(result.expired) state.mystery.history.unshift({eventId:event.id,status:"expired",rewardPence:0,at:new Date().toISOString()});
       state.mystery.history=state.mystery.history.slice(0,30);
       saveMystery();
-    } else if(Math.random()<0.08) {
+    } else if(!(active&&active.status==="completed"&&!active.claimed)&&Math.random()<0.08) {
       const event=MysteryEvents.choose();
       state.mystery.active=MysteryEvents.start(event.id);
       saveMystery();
     }
   }
   function showMysteryEvents() {
-    const active=state.mystery.active && state.mystery.active.status==="active" ? state.mystery.active : null;
+    const active=state.mystery.active && (state.mystery.active.status==="active"||(state.mystery.active.status==="completed"&&!state.mystery.active.claimed)) ? state.mystery.active : null;
     const activeEvent=active?MysteryEvents.getEvent(active.eventId):null;
     const history=state.mystery.history.slice(0,5).map(h=>"<p>"+(MysteryEvents.getEvent(h.eventId)?.name||h.eventId)+" · "+h.status+" · "+money(h.rewardPence/100)+"</p>").join("");
     const events=MysteryEvents.EVENTS.map(e=>'<button class="event-preview" data-event-preview="'+e.id+'"><strong>'+e.name+'</strong><small>'+e.description+'</small></button>').join("");
-    info("Mystery Events",'<p>Random events may activate after a game round. Progress and rewards are saved locally.</p><section class="event-current"><strong>'+(activeEvent?activeEvent.name:"No active event")+'</strong><p>'+(activeEvent?activeEvent.description:"Play normally and an event may appear.")+'</p><p>'+(active?active.progress+" / "+active.target+" progress · "+active.roundsRemaining+" rounds left":"Events are waiting.")+'</p></section><h3>Event previews</h3><p>Preview starts a local test event immediately.</p><div class="event-list">'+events+'</div><h3>Recent events</h3>'+(history||"<p>No completed events yet.</p>"));
+    const pending=active&&active.status==="completed"&&!active.claimed?'<p>Reward waiting: '+money(active.rewardPence/100)+'</p><button class="primary" id="mystery-claim">CLAIM EVENT REWARD</button>':"";
+    info("Mystery Events",'<p>Random events may activate after a game round. Progress and rewards are saved locally.</p><section class="event-current"><strong>'+(activeEvent?activeEvent.name:"No active event")+'</strong><p>'+(activeEvent?activeEvent.description:"Play normally and an event may appear.")+'</p><p>'+(active&&active.status==="active"?active.progress+" / "+active.target+" progress · "+active.roundsRemaining+" rounds left":active?"Event completed · reward not yet claimed":"Events are waiting.")+'</p>'+pending+'</section><h3>Event previews</h3><p>Preview starts a local test event immediately.</p><div class="event-list">'+events+'</div><h3>Recent events</h3>'+(history||"<p>No completed events yet.</p>"));
+    const claim=$("mystery-claim");
+    if(claim)claim.onclick=()=>{if(claimMysteryReward())showMysteryEvents();else alert("The reward could not be added. Spend some credits or try again.");};
     $("info-content").querySelectorAll("[data-event-preview]").forEach(b=>b.onclick=()=>{
-      if(state.mystery.active?.status==="active"){ $("info-content").querySelector(".event-current").textContent="Finish or let the current event expire before previewing another.";return; }
+      if(state.mystery.active?.status==="active"||(state.mystery.active?.status==="completed"&&!state.mystery.active.claimed)){ $("info-content").querySelector(".event-current").textContent="Finish the current event and claim its reward before previewing another.";return; }
       const event=MysteryEvents.getEvent(b.dataset.eventPreview);
       state.mystery.active=MysteryEvents.start(event.id);saveMystery();showMysteryEvents();
     });
