@@ -15,3 +15,7 @@ Every external asset added later must have a record containing:
 | Attribution | Required credit wording |
 
 Free access or free download does not automatically grant redistribution rights. Do not copy commercial casino game logos, symbols, characters, animations, music, sound effects, or extracted game files. Prefer original commissioned/generated assets or packs with clear redistribution permissions.
+
+## Original Lucky Vault interface assets
+
+The current interface artwork is authored in CSS/HTML and uses text/emoji symbols; optional UI tones are generated locally at runtime with Web Audio. No third-party art, music, or sound files are included. The asset mirror check in CI ensures the offline Android bundle matches the root web prototype. Any future external packs must be recorded above before being bundled.
