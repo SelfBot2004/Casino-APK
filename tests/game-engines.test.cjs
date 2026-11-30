@@ -350,3 +350,5 @@ test("Phase 2 reel animation avoids nested competing transforms",()=>{
   assert.match(styles,/contain:layout paint/);
   assert.match(styles,/reel-strip \.reel-cell\{animation:none!important;transform:none!important;filter:none!important/);
 });
+
+\ntest("slot reel symbol renderer uses original SVG artwork rather than emoji glyphs",()=>{\n  const app=fs.readFileSync("app.js","utf8");\n  const bundled=fs.readFileSync("app/src/main/assets/www/app.js","utf8");\n  assert.equal(app,bundled);\n  assert.match(app,/function symbolGlyph\\(symbol\\)/);\n  assert.match(app,/<svg /);\n  assert.match(app,/SYMBOL_PALETTES/);\n  assert.doesNotMatch(app,/const THEME_SYMBOLS=/);\n  assert.match(fs.readFileSync("styles.css","utf8"),/reel-cell svg/);\n});\n
