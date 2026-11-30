@@ -172,9 +172,15 @@
     });
     $("info-content").querySelector("[data-reset]").onclick = () => {
       if(!confirm("Reset the virtual balance to £1,000? Your records will be kept."))return;
-      if(NativeWallet){if(!NativeWallet.resetDemoCredits()){alert("Wallet reset failed.");return;}state.balance=NativeWallet.getBalancePence()/100;}
-      else state.balance=DEFAULT_BALANCE;
-      state.roulettePrison=[];state.rouletteRule="standard";try{localStorage.removeItem("lv.roulette-prison");}catch(_){}
+      const previousPrison=state.roulettePrison.slice();
+      try { localStorage.removeItem("lv.roulette-prison"); }
+      catch (_) { alert("Could not clear pending roulette stakes. Wallet reset cancelled.");return; }
+      if(NativeWallet&&!NativeWallet.resetDemoCredits()){
+        try { localStorage.setItem("lv.roulette-prison",JSON.stringify(previousPrison)); } catch (_) {}
+        alert("Wallet reset failed.");return;
+      }
+      state.balance=NativeWallet?NativeWallet.getBalancePence()/100:DEFAULT_BALANCE;
+      state.roulettePrison=[];state.rouletteRule="standard";
       save();showVault();
     };
   }
