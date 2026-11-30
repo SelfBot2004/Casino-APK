@@ -4,6 +4,29 @@
   const WHEEL = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
   const colour = n => n === 0 ? "green" : RED.has(n) ? "red" : "black";
   const dozen = n => n === 0 ? null : Math.ceil(n / 12);
+  function sameSet(a,b) { return a.length===b.length && [...a].sort((x,y)=>x-y).every((n,i)=>n===[...b].sort((x,y)=>x-y)[i]); }
+  function adjacentSplit(v) {
+    if (sameSet(v,[0,1]) || sameSet(v,[0,2]) || sameSet(v,[0,3])) return true;
+    const [a,b]=v;
+    if (a===0 || b===0) return false;
+    return Math.abs(a-b)===3 || (Math.floor((a-1)/3)===Math.floor((b-1)/3) && Math.abs(a-b)===1);
+  }
+  function validStreet(v) {
+    if (v.length!==3 || !v.every(x=>Number.isInteger(x)&&x>=1&&x<=36)) return false;
+    return Array.from({length:12},(_,i)=>[i*3+1,i*3+2,i*3+3]).some(row=>sameSet(v,row));
+  }
+  function validCorner(v) {
+    if (v.length!==4 || !v.every(x=>Number.isInteger(x)&&x>=1&&x<=36)) return false;
+    for(let row=0;row<11;row++) for(let col=0;col<2;col++) {
+      const n=row*3+col+1;
+      if(sameSet(v,[n,n+1,n+3,n+4])) return true;
+    }
+    return sameSet(v,[0,1,2,3]);
+  }
+  function validSixLine(v) {
+    if (v.length!==6 || !v.every(x=>Number.isInteger(x)&&x>=1&&x<=36)) return false;
+    return Array.from({length:11},(_,i)=>[i*3+1,i*3+2,i*3+3,i*3+4,i*3+5,i*3+6]).some(line=>sameSet(v,line));
+  }
   function validBet(bet) {
     const n = bet.amountPence;
     if (!Number.isSafeInteger(n) || n <= 0) return false;
@@ -12,10 +35,10 @@
       case "straight": return Number.isInteger(v) && v >= 0 && v <= 36;
       case "red": case "black": case "odd": case "even": case "low": case "high": return true;
       case "dozen": case "column": return Number.isInteger(v) && v >= 1 && v <= 3;
-      case "split": return Array.isArray(v) && v.length === 2 && v.every(x=>Number.isInteger(x)&&x>=0&&x<=36);
-      case "street": return Array.isArray(v) && v.length === 3 && v.every(x=>Number.isInteger(x)&&x>=1&&x<=36);
-      case "corner": return Array.isArray(v) && v.length === 4 && v.every(x=>Number.isInteger(x)&&x>=1&&x<=36);
-      case "six-line": return Array.isArray(v) && v.length === 6 && v.every(x=>Number.isInteger(x)&&x>=1&&x<=36);
+      case "split": return Array.isArray(v) && v.length === 2 && v.every(x=>Number.isInteger(x)&&x>=0&&x<=36) && v[0]!==v[1] && adjacentSplit(v);
+      case "street": return Array.isArray(v) && validStreet(v);
+      case "corner": return Array.isArray(v) && validCorner(v);
+      case "six-line": return Array.isArray(v) && validSixLine(v);
       default: return false;
     }
   }
