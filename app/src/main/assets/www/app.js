@@ -88,6 +88,7 @@
     $("reels").innerHTML = result.grid[0].map(s => `<div>${symbolArt[s] || "★"}</div>`).join("");
     $("game-message").textContent = (forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.");
     state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
+    Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);
     save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");
   }
   function info(title, html) {
@@ -260,6 +261,7 @@
       state.balance = Math.round((state.balance-state.bet+payout)*100)/100;
     }
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
+    Progression.recordRound("olympus-wheel",state.bet,payout,localStorage);
     save();
     $("roulette-result").textContent = `${forcedRoulette?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
     processMysteryRound("roulette",result.win);if(Audio)Audio.play(result.win?"win":"spin");
