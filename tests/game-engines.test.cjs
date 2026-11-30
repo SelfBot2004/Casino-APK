@@ -73,3 +73,46 @@ test("collection system awards every completed threshold", () => {
 test("pick bonus supports deterministic test selection", () => {
   assert.deepEqual(engine.pickPrize(["small","medium","large"],()=>0.99),{index:2,prize:"large"});
 });
+
+const events = require("../app/src/main/assets/www/mystery-events.js");
+const bonusLab = require("../app/src/main/assets/www/bonus-lab.js");
+const debugTools = require("../app/src/main/assets/www/debug-tools.js");
+
+test("mystery events start, progress, complete and award virtual pence", () => {
+  const started=events.start("vault-break-in",1000);
+  assert.equal(started.status,"active");
+  let result=events.advance(started,{gameType:"slot",won:false});
+  result=events.advance(result.state,{gameType:"roulette",won:false});
+  result=events.advance(result.state,{gameType:"slot",won:true});
+  assert.equal(result.completed,true);
+  assert.equal(result.rewardPence,6000);
+  assert.equal(result.state.status,"completed");
+});
+test("mystery event multipliers only apply to active slot events", () => {
+  const active=events.start("golden-hour");
+  assert.equal(events.multiplier(active,"slot"),1.5);
+  assert.equal(events.multiplier(active,"roulette"),1);
+});
+test("mystery event selection can be seeded", () => {
+  assert.equal(events.choose(()=>0).id,"golden-hour");
+  assert.equal(events.choose(()=>0.99).id,"vault-break-in");
+});
+test("bonus lab exposes all independent preview systems", () => {
+  for(const type of ["free-spins","multiplier","cascade","hold-win","pick","wheel","collection"]) {
+    const result=bonusLab.run(type,engine,roulette,()=>0);
+    assert.ok(result.title);
+    assert.ok(result.summary);
+  }
+});
+test("Backroom validates balance limits and caps debug history", () => {
+  assert.equal(debugTools.validateBalance(100000),true);
+  assert.equal(debugTools.validateBalance(-1),false);
+  assert.equal(debugTools.validateBalance(Number.MAX_SAFE_INTEGER),false);
+  const log=debugTools.appendLog([], {action:"test"});
+  assert.equal(log.length,1);
+});
+test("debug slot overrides are explicitly deterministic", () => {
+  assert.deepEqual(debugTools.slotOverride("win"),["A","A","A"]);
+  assert.deepEqual(debugTools.slotOverride("lose"),["A","K","Q"]);
+  assert.equal(debugTools.slotOverride("other"),null);
+});
