@@ -32,3 +32,14 @@ The next phase is a Kotlin Android application with a local WebView runtime, Roo
 - Debug controls clearly labelled and kept separate from normal play
 
 See [ROADMAP.md](docs/ROADMAP.md) and [ASSET_CREDITS.md](ASSET_CREDITS.md).
+
+
+## Current development systems
+
+- Offline Android WebView shell with a Room-backed virtual-credit wallet.
+- 30-entry game catalogue, shared slot/roulette engines, Mystery Events, and Bonus Lab previews.
+- Local lifetime statistics, claim-once achievements, daily virtual-credit rewards, and saved accessibility preferences.
+- Optional synthesized UI tones; no external audio assets or network dependency.
+- Debug and release APK build checks in GitHub Actions, including offline asset mirror verification and a 50 MB per-APK size ceiling.
+
+All balances and rewards are simulated credits with no cash value. Several catalogue entries remain metadata/feature concepts rather than finished standalone games; this build is a development simulator, not a completed 30-game commercial product.
