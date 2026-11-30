@@ -285,3 +285,35 @@ test("Android hardware back closes an open dialog before finishing the activity"
   assert.match(activity,/document\.querySelector\('dialog\[open\]'\)/);
   assert.match(activity,/if \(result != "true"\) navigateBackOrFinish\(\)/);
 });
+
+test("Android Phase 2 application identity and offline launch contract are present",()=>{
+  const manifest=fs.readFileSync("app/src/main/AndroidManifest.xml","utf8");
+  const gradle=fs.readFileSync("app/build.gradle.kts","utf8");
+  const activity=fs.readFileSync("app/src/main/java/com/luckyvault/app/MainActivity.kt","utf8");
+  assert.match(manifest,/android:label="Lucky Vault"/);
+  assert.match(manifest,/android:screenOrientation="portrait"/);
+  assert.match(manifest,/android:exported="true"/);
+  assert.match(manifest,/android:usesCleartextTraffic="false"/);
+  assert.doesNotMatch(manifest,/<uses-permission[^>]*INTERNET/);
+  assert.match(gradle,/applicationId = "com\.luckyvault\.app"/);
+  assert.match(gradle,/versionName = "[^"]+"/);
+  assert.match(activity,/WebViewAssetLoader/);
+  assert.match(activity,/appassets\.androidplatform\.net\/assets\/www\/index\.html/);
+  assert.match(activity,/settings\.allowFileAccess = false/);
+  assert.match(activity,/settings\.allowContentAccess = false/);
+  assert.match(activity,/MIXED_CONTENT_NEVER_ALLOW/);
+});
+test("Android Phase 2 branded launcher icon, splash and system bar themes exist",()=>{
+  const manifest=fs.readFileSync("app/src/main/AndroidManifest.xml","utf8");
+  const theme=fs.readFileSync("app/src/main/res/values/themes.xml","utf8");
+  const theme31=fs.readFileSync("app/src/main/res/values-v31/themes.xml","utf8");
+  const icon=fs.readFileSync("app/src/main/res/drawable/ic_lucky_vault.xml","utf8");
+  const splash=fs.readFileSync("app/src/main/res/drawable/lucky_vault_splash.xml","utf8");
+  assert.match(manifest,/android:icon="@drawable\/ic_lucky_vault"/);
+  assert.match(manifest,/Theme\.LuckyVault\.Splash/);
+  assert.match(theme,/android:statusBarColor/);
+  assert.match(theme,/android:navigationBarColor/);
+  assert.match(theme31,/windowSplashScreenAnimatedIcon/);
+  assert.match(splash,/ic_lucky_vault/);
+  assert.match(icon,/<vector/);
+});
