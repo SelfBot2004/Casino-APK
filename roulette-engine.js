@@ -69,11 +69,27 @@
       return {...bet, win, payoutPence};
     });
   }
+  function settleWithPrison(number, bets, imprisoned = []) {
+    if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError("Roulette number must be 0–36");
+    const results=[], nextPrison=[];
+    for(const held of imprisoned) {
+      if(number===0) nextPrison.push(held);
+      else if(wins(number,held)) results.push({...held,win:true,payoutPence:held.amountPence,prisonReleased:true});
+      else results.push({...held,win:false,payoutPence:0,prisonReleased:true});
+    }
+    for(const bet of bets) {
+      if(!validBet(bet)) throw new TypeError("Invalid roulette bet");
+      const evenMoney=["red","black","odd","even","low","high"].includes(bet.type);
+      if(number===0 && evenMoney) nextPrison.push({...bet});
+      else results.push({...bet,win:wins(number,bet),payoutPence:wins(number,bet)?bet.amountPence*(MULTIPLIERS[bet.type]+1):0});
+    }
+    return {results,imprisoned:nextPrison,totalPayoutPence:results.reduce((sum,item)=>sum+item.payoutPence,0)};
+  }
   function spin(rng = Math.random) {
     const sample=Number(rng());
     const index = Math.floor((Number.isFinite(sample)?Math.min(0.999999999,Math.max(0,sample)):0) * WHEEL.length);
     return WHEEL[Math.max(0,Math.min(WHEEL.length-1,index))];
   }
-  root.LuckyVaultRoulette = {RED,WHEEL,colour,validBet,wins,settle,spin};
+  root.LuckyVaultRoulette = {RED,WHEEL,colour,validBet,wins,settle,settleWithPrison,spin};
   if (typeof module !== "undefined" && module.exports) module.exports = root.LuckyVaultRoulette;
 })(typeof window !== "undefined" ? window : globalThis);
