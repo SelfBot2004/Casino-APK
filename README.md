@@ -10,7 +10,7 @@ An offline-first, single-player Android casino-style simulator, initially target
 - 30-entry catalogue with 29 slot concepts and a separate European roulette hybrid. Catalogue entries are not all completed standalone games.
 - Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.
 - Animated European roulette wheel with 37 numbered pockets and a result-aligned moving ball.
-- Mystery Events with retryable virtual rewards and independent Bonus Lab previews.
+- Mystery Events with retryable virtual rewards and a playable Bonus Lab containing seven standalone, replayable bonus-round modules (Free Spins, Multiplier Vault, Cascade, Hold & Win, Pick a Prize, Prize Wheel and Collection Challenge). Showcase awards do not alter the main wallet.
 - European single-zero roulette with Standard, La Partage and En Prison settlement.
 - Local lifetime records, achievements, daily virtual-credit rewards and event history.
 - Saved sound and accessibility preferences, release-gated developer controls, and dialog-aware Android Back navigation.
