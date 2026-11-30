@@ -166,3 +166,21 @@ test("audio cues are safely disabled by default",()=>{
   audioModule.setEnabled(false);
   assert.equal(audioModule.play("win"),false);
 });
+
+test("En Prison holds an even-money stake on zero and releases it on a later win",()=>{
+  const bet={type:"red",value:null,amountPence:100};
+  const first=roulette.settleWithPrison(0,[bet],[]);
+  assert.equal(first.totalPayoutPence,0);
+  assert.equal(first.imprisoned.length,1);
+  const second=roulette.settleWithPrison(3,[],first.imprisoned);
+  assert.equal(second.totalPayoutPence,100);
+  assert.equal(second.imprisoned.length,0);
+  const third=roulette.settleWithPrison(0,[bet],[]);
+  const fourth=roulette.settleWithPrison(2,[],third.imprisoned);
+  assert.equal(fourth.totalPayoutPence,0);
+  assert.equal(fourth.imprisoned.length,0);
+});
+test("achievement cannot be claimed before its milestone is met",()=>{
+  const store=createMemoryStore();
+  assert.equal(progressionModule.claimAchievement("hundred-rounds",store),null);
+});
