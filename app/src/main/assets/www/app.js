@@ -350,16 +350,30 @@
         state.balance=next/100;
       }
       state.roulettePrison=settlement.imprisoned;
-      localStorage.setItem("lv.roulette-prison",JSON.stringify(state.roulettePrison));
+      try { localStorage.setItem("lv.roulette-prison",JSON.stringify(state.roulettePrison)); } catch (_) {}
       state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
+      const wheel=$("roulette-wheel"),ball=$("roulette-ball"),pocketIndex=Roulette.WHEEL.indexOf(number);
+      const reduced=preferences.reduceMotion||state.debug.reduceMotion;
+      if(wheel&&!reduced){
+        wheel.style.setProperty("--wheel-stop",(1800-pocketIndex*360/37)+"deg");
+        wheel.classList.remove("is-spinning");void wheel.offsetWidth;wheel.classList.add("is-spinning");
+        if(ball){ball.classList.remove("is-spinning");void ball.offsetWidth;ball.classList.add("is-spinning");}
+      }
+      const reveal=()=>{
+        $("roulette-result").classList.add("roulette-result-reveal");
+        $("roulette-result").textContent=(forcedRoulette?"DEBUG OVERRIDE · ":"")+"The ball landed on "+number+" ("+Roulette.colour(number)+"). "+(payout>0?"You returned "+money(payout)+".":"No return this round.")+(state.roulettePrison.length?" An even-money stake is En Prison.":"");
+        unlock();
+      };
       try {
         if(Progression)Progression.recordRound("olympus-wheel",state.bet,payout,localStorage);
         save();
-        $("roulette-result").classList.add("roulette-result-reveal");
-        $("roulette-result").textContent=(forcedRoulette?"DEBUG OVERRIDE · ":"")+"The ball landed on "+number+" ("+Roulette.colour(number)+"). "+(payout>0?"You returned "+money(payout)+".":"No return this round.")+(state.roulettePrison.length?" An even-money stake is En Prison.":"");
         processMysteryRound("roulette",payoutPence>0);
         if(Audio)Audio.play(payout>0?"win":"spin");
       } catch(error) {
+        $("roulette-result").textContent="Round settled, but some records could not be saved: "+error.message;
+      }
+      setTimeout(reveal,reduced?0:2300);
+    } catch(error) {
         $("roulette-result").textContent="Round settled, but some records could not be saved: "+error.message;
       }
       setTimeout(unlock,650);
