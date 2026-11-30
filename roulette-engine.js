@@ -72,9 +72,16 @@
   }
   function settleWithPrison(number, bets, imprisoned = []) {
     if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError("Roulette number must be 0–36");
+    if (!Array.isArray(bets) || !Array.isArray(imprisoned)) throw new TypeError("Roulette bets and imprisoned stakes must be arrays");
+    if (imprisoned.length > 100 || bets.length > 100) throw new RangeError("Too many roulette bets");
+    for (const held of imprisoned) {
+      if (!validBet(held) || !["red","black","odd","even","low","high"].includes(held.type)) {
+        throw new TypeError("Invalid imprisoned even-money bet");
+      }
+    }
     const results=[], nextPrison=[];
     for(const held of imprisoned) {
-      if(number===0) nextPrison.push(held);
+      if(number===0) nextPrison.push({...held});
       else if(wins(number,held)) results.push({...held,win:true,payoutPence:held.amountPence,prisonReleased:true});
       else results.push({...held,win:false,payoutPence:0,prisonReleased:true});
     }
@@ -82,9 +89,16 @@
       if(!validBet(bet)) throw new TypeError("Invalid roulette bet");
       const evenMoney=["red","black","odd","even","low","high"].includes(bet.type);
       if(number===0 && evenMoney) nextPrison.push({...bet});
-      else results.push({...bet,win:wins(number,bet),payoutPence:wins(number,bet)?bet.amountPence*(MULTIPLIERS[bet.type]+1):0});
+      else {
+        const won=wins(number,bet);
+        const payout=won?bet.amountPence*(MULTIPLIERS[bet.type]+1):0;
+        if(!Number.isSafeInteger(payout)) throw new RangeError("Roulette payout exceeds the safe integer limit");
+        results.push({...bet,win:won,payoutPence:payout});
+      }
     }
-    return {results,imprisoned:nextPrison,totalPayoutPence:results.reduce((sum,item)=>sum+item.payoutPence,0)};
+    const totalPayoutPence=results.reduce((sum,item)=>sum+item.payoutPence,0);
+    if(!Number.isSafeInteger(totalPayoutPence)) throw new RangeError("Combined En Prison payout exceeds the safe integer limit");
+    return {results,imprisoned:nextPrison,totalPayoutPence};
   }
   function spin(rng = Math.random) {
     const sample=Number(rng());
