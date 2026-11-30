@@ -42,4 +42,5 @@
     return next;
   }
   root.LuckyVaultEngine = { roundPence, evaluateLine, evaluateLines, makeGrid, spin, advanceFreeSpins };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.LuckyVaultEngine;
 })(typeof window !== "undefined" ? window : globalThis);
