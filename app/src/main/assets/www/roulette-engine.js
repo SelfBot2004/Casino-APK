@@ -49,4 +49,5 @@
     return WHEEL[Math.max(0,Math.min(WHEEL.length-1,index))];
   }
   root.LuckyVaultRoulette = {RED,WHEEL,colour,validBet,wins,settle,spin};
+  if (typeof module !== "undefined" && module.exports) module.exports = root.LuckyVaultRoulette;
 })(typeof window !== "undefined" ? window : globalThis);
