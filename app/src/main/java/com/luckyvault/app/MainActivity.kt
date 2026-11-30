@@ -62,8 +62,18 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        else super.onBackPressed()
+        if (!::webView.isInitialized) {
+            super.onBackPressed()
+            return
+        }
+        webView.evaluateJavascript(
+            "(function(){var dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true;}return false;})()"
+        ) { result ->
+            if (result != "true") {
+                if (webView.canGoBack()) webView.goBack()
+                else super.onBackPressed()
+            }
+        }
     }
 
     override fun onPause() {
@@ -81,6 +91,7 @@ class MainActivity : Activity() {
             webView.loadUrl("about:blank")
             webView.destroy()
         }
+        if (::database.isInitialized) database.close()
         super.onDestroy()
     }
 }
