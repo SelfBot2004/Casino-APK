@@ -8,13 +8,10 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#101014</item>
+        <item name="android:windowBackground">@color/lucky_vault_background</item>
     </style>
 
     <style name="Theme.LuckyVault.Splash" parent="@style/Theme.LuckyVault">
         <item name="android:windowBackground">@drawable/lucky_vault_splash</item>
-        <item name="android:windowSplashScreenBackground">#101014</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_lucky_vault</item>
-        <item name="android:postSplashScreenTheme">@style/Theme.LuckyVault</item>
     </style>
 </resources>
