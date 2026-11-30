@@ -8,7 +8,7 @@ An offline-first, single-player Android casino-style simulator, initially target
 
 - Native Kotlin Android shell with a local WebView interface and Room-backed virtual-credit wallet.
 - 30-entry catalogue with 29 slot concepts and a separate European roulette hybrid. Catalogue entries are not all completed standalone games.
-- Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.
+- Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.\n- Phase 2 mobile controls: auto-spin batches, turbo spin, quick bet presets, staggered reel stops, win-tier effects and optional haptics.
 - Animated European roulette wheel with 37 numbered pockets and a result-aligned moving ball.
 - Mystery Events with retryable virtual rewards and independent Bonus Lab previews.
 - European single-zero roulette with Standard, La Partage and En Prison settlement.
@@ -25,7 +25,7 @@ Run the automated JavaScript checks:
 npm test
 ```
 
-The GitHub Actions workflow builds a debug APK and an unsigned release APK, checks each against a 50 MB size ceiling, and uploads them as a temporary workflow artifact.
+The GitHub Actions workflow builds a debug APK and an unsigned release APK, reports the actual APK sizes and SHA-256 checksums without imposing an arbitrary size ceiling, and uploads them as a temporary workflow artifact.
 
 The unsigned release APK is not store-ready. A signed release requires a separate signing configuration and key management.
 
@@ -41,7 +41,7 @@ The Android build must complete successfully, then the APK needs to be installed
 - Third-party assets only when redistribution rights are clear.
 - Debug controls are labelled and disabled in release builds.
 
-The development roadmap and feature priorities are tracked in the project conversation rather than maintained as a repository roadmap.
+The development roadmap and release gates are documented in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Asset and feature status
 
