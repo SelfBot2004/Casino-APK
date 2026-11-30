@@ -4,6 +4,6 @@
   "version": "0.1.0",
   "description": "Offline virtual-credit casino-style simulator",
   "scripts": {
-    "test": "node --check app.js && node --test tests/*.test.cjs"
+    "test": "node --check app.js && node --check game-engine.js && node --check roulette-engine.js && node --check mystery-events.js && node --check bonus-lab.js && node --check debug-tools.js && node --check progression.js && node --check settings.js && node --check audio.js && node --test tests/*.test.cjs"
   }
 }
