@@ -254,3 +254,11 @@ test("settings loader ignores malformed non-boolean stored preferences",()=>{
   assert.equal(result.reduceMotion,false);
   assert.equal(result.highContrast,true);
 });
+
+test("roulette room includes a real numbered wheel and result-aligned spin animation",()=>{
+  const app=fs.readFileSync("app.js","utf8"),styles=fs.readFileSync("styles.css","utf8");
+  assert.match(app,/Roulette\.WHEEL\.map\(\(n,i\)=>/);
+  assert.match(app,/wheel\.style\.setProperty\("--wheel-stop"/);
+  assert.match(styles,/@keyframes rouletteWheelSpin/);
+  assert.match(styles,/@keyframes rouletteBallSpin/);
+});
