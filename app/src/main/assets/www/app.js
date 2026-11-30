@@ -213,8 +213,8 @@
     if (state.balance < state.bet) { $("roulette-result").textContent="Not enough virtual credits."; return; }
     const bet = { ...state.rouletteBet, amountPence:Math.round(state.bet*100) };
     if (!Roulette.validBet(bet)) { $("roulette-result").textContent="Choose a valid bet."; return; }
-    let number;
-    if(DEBUG_BUILD && Number.isInteger(state.debug.nextRoulette)){number=state.debug.nextRoulette;state.debug.nextRoulette=null;saveDebug();logDebug("Forced roulette result",{number});}
+    let number, forcedRoulette=false;
+    if(DEBUG_BUILD && Number.isInteger(state.debug.nextRoulette)){number=state.debug.nextRoulette;state.debug.nextRoulette=null;saveDebug();logDebug("Forced roulette result",{number});forcedRoulette=true;}
     else number=Roulette.spin();
     const result = Roulette.settle(number,[bet])[0];
     const payout = result.payoutPence/100;
@@ -231,7 +231,7 @@
     }
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     save();
-    $("roulette-result").textContent = `${DEBUG_BUILD && state.debug.log[0]?.action==="Forced roulette result"?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
+    $("roulette-result").textContent = `${forcedRoulette?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
     processMysteryRound("roulette",result.win);
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
