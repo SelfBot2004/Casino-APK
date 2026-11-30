@@ -38,7 +38,7 @@
     debug: readObject("lv.debug", {nextSlot:null,nextRoulette:null,log:[]})
   };
   state.history=Array.isArray(state.history)?state.history.filter(x=>x&&typeof x==="object").slice(0,100):[];
-  state.roulettePrison=Array.isArray(state.roulettePrison)?state.roulettePrison:[];
+  state.roulettePrison=Array.isArray(state.roulettePrison)?state.roulettePrison.filter(b=>b&&typeof b==="object"&&Roulette.validBet(b)&&["red","black","odd","even","low","high"].includes(b.type)).slice(0,100):[];
   state.mystery=state.mystery&&typeof state.mystery==="object"&&!Array.isArray(state.mystery)?state.mystery:{active:null,history:[]};
   state.mystery.history=Array.isArray(state.mystery.history)?state.mystery.history.slice(0,30):[];
   if(state.mystery.active&&(!MysteryEvents||!MysteryEvents.getEvent(state.mystery.active.eventId)))state.mystery.active=null;
