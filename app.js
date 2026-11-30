@@ -56,13 +56,20 @@
     if (game.id === "olympus-wheel") { showRoulette(); return; }
     state.activeGame = game;
     $("game-title").textContent = game.name;
-    $("game-message").textContent = "Set your virtual bet, then spin. Game features are being added in development.";
+    const theme=slotTheme(game.id);
+    $("reels").dataset.slotTheme=theme;
+    $("reels").className="reels slot-theme-"+theme;
+    $("reels").innerHTML=Array.from({length:3},()=>"<div class='reel-window'><div class='reel-strip'>"+Array.from({length:6},(_,i)=>"<span class='reel-cell'>"+(symbolArt[symbols[i%symbols.length]]||"★")+"</span>").join("")+"</div></div>").join("");
+    $("game-message").textContent = "Set your virtual bet, then spin. Every slot has its own animated theme.";
     $("game-dialog").showModal();
   }
+
   function updateBet() { $("bet-value").textContent = money(state.bet); }
   const symbols = ["A","K","Q","J","10","WILD"];
   const symbolArt = {A:"💎",K:"👑",Q:"🏆",J:"⭐","10":"🍀",WILD:"🌟"};
   const paytable = {A:{2:2,3:8},K:{2:2,3:7},Q:{2:1.5,3:6},J:{2:1.5,3:5},"10":{2:1,3:4}};
+  const SLOT_THEMES={"golden-goal":"jungle","bassline-bounty":"ocean","olympus-storm":"mythic","sugar-rush":"candy","cosmic-reels":"cosmic","pharaohs-fortune":"ancient","jungle-relics":"jungle","the-doghouse":"playful","treasure-tides":"ocean","pirates-plunder":"pirate","dragons-hoard":"fire","neon-vault":"neon","jewel-heist":"neon","mega-mayhem":"arcade","rainbow-riches":"rainbow","fortunes-wheel":"arcade","mystery-mansion":"haunted","gold-rush-express":"western","jackpot-kingdom":"royal","wild-west-wanted":"western","cosmic-collision":"cosmic","monster-mayhem":"arcade","temple-of-tides":"ocean","frozen-fortune":"ice","candy-factory":"candy","space-invaders":"arcade","wild-safari":"jungle","enchanted-forest":"enchanted","vault-breakers":"royal"};
+  function slotTheme(id){return SLOT_THEMES[id]||"royal";}
   let spinInProgress=false;
   function spin() {
     if(spinInProgress)return;
@@ -72,8 +79,10 @@
     const button=$("spin"), reelBox=$("reels");
     button.disabled=true;button.textContent="SPINNING…";
     reelBox.classList.add("is-spinning");
-    const preview=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);
-    reelBox.innerHTML=preview.map((s,i)=>"<div style='--reel-index:"+i+"'><span>"+(symbolArt[s]||"★")+"</span></div>").join("");
+    reelBox.innerHTML=Array.from({length:3},(_,i)=>{
+      const strip=Array.from({length:12},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+      return "<div class='reel-window' style='--reel-index:"+i+"'><div class='reel-strip'>"+strip.map(s=>"<span class='reel-cell'>"+(symbolArt[s]||"★")+"</span>").join("")+"</div></div>";
+    }).join("");
     $("game-message").textContent="Reels in motion…";
     let result=Engine.spin({rows:1,columns:3,symbols,paylines:[[[0,0],[1,0],[2,0]]],paytable,wildSymbol:"WILD"},Math.round(state.bet*100));
     let forced=false;
