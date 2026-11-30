@@ -48,7 +48,9 @@ jobs:
         with:
           gradle-version: "8.10.2"
       - name: Build debug and release APKs
-        run: gradle --no-daemon assembleDebug assembleRelease
+        run: |
+          gradle --no-daemon --no-parallel assembleDebug --stacktrace
+          gradle --no-daemon --no-parallel assembleRelease --stacktrace
       - name: Verify APK size limits
         shell: bash
         run: |
