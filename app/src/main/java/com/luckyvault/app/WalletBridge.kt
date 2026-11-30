@@ -24,7 +24,7 @@ class WalletBridge(private val database: LuckyVaultDatabase) {
 
     @JavascriptInterface
     fun adjustDemoCredits(deltaPence: Long): Boolean {
-        if (deltaPence !in -100_000_000L..100_000_000L) return false
+        if (deltaPence !in -99_999_999_999L..99_999_999_999L) return false
         return dao.adjustDemoCredits(deltaPence)
     }
 
