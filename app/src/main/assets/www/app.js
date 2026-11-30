@@ -131,7 +131,9 @@
     const spinDuration=reduced?0:(turbo?620:1420);
     const stopTimers=[];
     try {
-      reelBox.classList.remove("celebrate-win","celebrate-jackpot");\n      $("game-message").classList.remove("is-winning");\n      reelBox.classList.add("is-spinning");
+      reelBox.classList.remove("celebrate-win","celebrate-jackpot");
+      $("game-message").classList.remove("is-winning");
+      reelBox.classList.add("is-spinning");
       reelBox.style.setProperty("--reel-cycle",turbo?".12s":".24s");
       reelBox.innerHTML=Array.from({length:3},(_,i)=>{
         const strip=Array.from({length:12},()=>symbols[Math.floor(Math.random()*symbols.length)]);
