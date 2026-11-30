@@ -7,6 +7,9 @@ class WalletBridge(private val database: LuckyVaultDatabase) {
     private val dao get() = database.walletDao()
 
     @JavascriptInterface
+    fun isDebugBuild(): Boolean = BuildConfig.DEBUG
+
+    @JavascriptInterface
     fun getBalancePence(): Long {
         dao.ensureWallet()
         return dao.getBalancePence()
