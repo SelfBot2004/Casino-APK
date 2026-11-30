@@ -5,7 +5,8 @@
   function load(store) {
     try {
       const saved=JSON.parse(store.getItem(KEY)||"{}");
-      return {...DEFAULTS,...(saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{})};
+      const source=saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{};
+      return Object.fromEntries(Object.keys(DEFAULTS).map(key=>[key,typeof source[key]==="boolean"?source[key]:DEFAULTS[key]]));
     } catch (_) { return {...DEFAULTS}; }
   }
   function save(settings,store) {
