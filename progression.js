@@ -39,7 +39,8 @@
   }
   function claimAchievement(id, store) {
     const state=read(store), ids=Array.isArray(state.achievements)?state.achievements:[];
-    if(!ACHIEVEMENTS.some(a=>a.id===id)||ids.includes(id)) return null;
+    const eligible=ACHIEVEMENTS.find(a=>a.id===id);
+    if(!eligible||ids.includes(id)||!eligible.test({rounds:Number(state.rounds)||0,wins:Number(state.wins)||0,bestWinPence:Number(state.bestWinPence)||0,uniqueGames:Array.isArray(state.games)?state.games.length:0})) return null;
     const next={...state,achievements:[...ids,id]};
     store.setItem(KEY,JSON.stringify(next));
     return ACHIEVEMENTS.find(a=>a.id===id);
