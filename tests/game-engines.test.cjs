@@ -234,7 +234,8 @@ test("app guards En Prison rule changes and always unlocks failed spins",()=>{
   assert.match(app,/state\.roulettePrison\.length\?"en-prison":state\.rouletteRule/);
   assert.match(app,/if\(state\.roulettePrison\.length\)\{e\.target\.value="en-prison";return;\}/);
   assert.match(app,/The wallet could not commit this round[\s\S]*?unlock\(\);return;/);
-  assert.match(app,/finally \{ unlock\(\); \}/);
+  assert.match(app,/finally/);
+  assert.ok(app.includes("finally {unlock();}"));
 });
 
 test("daily reward streak data is clamped before calculating a reward",()=>{
@@ -284,4 +285,68 @@ test("Android hardware back closes an open dialog before finishing the activity"
   const activity=fs.readFileSync("app/src/main/java/com/luckyvault/app/MainActivity.kt","utf8");
   assert.match(activity,/document\.querySelector\('dialog\[open\]'\)/);
   assert.match(activity,/if \(result != "true"\) navigateBackOrFinish\(\)/);
+});
+
+test("Android Phase 2 application identity and offline launch contract are present",()=>{
+  const manifest=fs.readFileSync("app/src/main/AndroidManifest.xml","utf8");
+  const gradle=fs.readFileSync("app/build.gradle.kts","utf8");
+  const activity=fs.readFileSync("app/src/main/java/com/luckyvault/app/MainActivity.kt","utf8");
+  assert.match(manifest,/android:label="Lucky Vault"/);
+  assert.match(manifest,/android:screenOrientation="portrait"/);
+  assert.match(manifest,/android:exported="true"/);
+  assert.match(manifest,/android:usesCleartextTraffic="false"/);
+  assert.doesNotMatch(manifest,/<uses-permission[^>]*INTERNET/);
+  assert.match(gradle,/applicationId = "com\.luckyvault\.app"/);
+  assert.match(gradle,/versionName = "[^"]+"/);
+  assert.match(activity,/WebViewAssetLoader/);
+  assert.match(activity,/appassets\.androidplatform\.net\/assets\/www\/index\.html/);
+  assert.match(activity,/settings\.allowFileAccess = false/);
+  assert.match(activity,/settings\.allowContentAccess = false/);
+  assert.match(activity,/MIXED_CONTENT_NEVER_ALLOW/);
+});
+test("Android Phase 2 branded launcher icon, splash and system bar themes exist",()=>{
+  const manifest=fs.readFileSync("app/src/main/AndroidManifest.xml","utf8");
+  const theme=fs.readFileSync("app/src/main/res/values/themes.xml","utf8");
+  const theme31=fs.readFileSync("app/src/main/res/values-v31/themes.xml","utf8");
+  const icon=fs.readFileSync("app/src/main/res/drawable/ic_lucky_vault.xml","utf8");
+  const splash=fs.readFileSync("app/src/main/res/drawable/lucky_vault_splash.xml","utf8");
+  assert.match(manifest,/android:icon="@drawable\/ic_lucky_vault"/);
+  assert.match(manifest,/Theme\.LuckyVault\.Splash/);
+  assert.match(theme,/android:statusBarColor/);
+  assert.match(theme,/android:navigationBarColor/);
+  assert.match(theme31,/windowSplashScreenAnimatedIcon/);
+  assert.match(splash,/ic_lucky_vault/);
+  assert.match(icon,/<vector/);
+});
+
+test("Phase 2 slot controls include capped auto-spin, stop-on-background and bet presets",()=>{
+  const app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("index.html","utf8");
+  assert.match(html,/id="auto-spin"/);
+  assert.match(html,/id="auto-count"/);
+  assert.match(html,/data-bet="0\.1"/);
+  assert.match(app,/autoSpinsRemaining=autoSpinBatch/);
+  assert.match(app,/autoSpinBatch=Number\(e\.target\.value\)/);
+  assert.match(app,/document\.hidden\)stopAutoSpin/);
+  assert.match(app,/if\(state\.balance<state\.bet\)\{stopAutoSpin/);
+});
+test("Phase 2 refined reels stagger stop, support turbo and respect reduced motion",()=>{
+  const app=fs.readFileSync("app.js","utf8"),styles=fs.readFileSync("styles.css","utf8");
+  assert.match(app,/reel-stopped/);
+  assert.match(app,/turbo\?620:1420/);
+  assert.match(app,/preferences\.reduceMotion\|\|state\.debug\.reduceMotion/);
+  assert.match(styles,/@keyframes reelStopSettle/);
+  assert.match(styles,/@keyframes jackpotFlash/);
+});
+test("Phase 2 settings persist turbo spin and optional win haptics",()=>{
+  const settings=fs.readFileSync("settings.js","utf8"),app=fs.readFileSync("app.js","utf8");
+  assert.match(settings,/haptics:false,turboSpin:false/);
+  assert.match(app,/haptics:"Win haptics"/);
+  assert.match(app,/turboSpin:"Turbo spin"/);
+  assert.match(app,/navigator\.vibrate/);
+});
+
+test("Phase 2 reel animation avoids nested competing transforms",()=>{
+  const styles=fs.readFileSync("styles.css","utf8");
+  assert.match(styles,/contain:layout paint/);
+  assert.match(styles,/reel-strip \.reel-cell\{animation:none!important;transform:none!important;filter:none!important/);
 });

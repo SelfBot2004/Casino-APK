@@ -51,7 +51,7 @@ jobs:
         run: |
           gradle --no-daemon --no-parallel assembleDebug --stacktrace
           gradle --no-daemon --no-parallel assembleRelease --stacktrace
-      - name: Verify APK size limits
+      - name: Report APK sizes and checksums
         shell: bash
         run: |
           set -euo pipefail
@@ -59,7 +59,6 @@ jobs:
             test -s "$apk"
             size=$(stat -c%s "$apk")
             echo "$(basename "$apk"): $size bytes"
-            test "$size" -le 52428800
             sha256sum "$apk"
           done
       - name: Upload debug and unsigned release APKs

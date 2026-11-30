@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LuckyVault.Splash" parent="@style/Theme.LuckyVault">
+        <item name="android:windowBackground">@drawable/lucky_vault_splash</item>
+        <item name="android:windowSplashScreenBackground">#101014</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_lucky_vault</item>
+    </style>
+</resources>

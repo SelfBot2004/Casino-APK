@@ -6,7 +6,7 @@ This file mirrors the 18-phase roadmap maintained in the project conversation. S
 
 - Android APK for the Samsung Galaxy A15 5G; portrait-first, touch-friendly.
 - Fully offline after installation; all runtime assets bundled locally.
-- Initial/debug APK target under 50 MB; total installed app target under 300 MB.
+- No arbitrary APK or installed-size ceiling; keep the build lean, but never cut useful content or quality to meet a storage quota.
 - 30 slot concepts, plus Roulette Room, Bonus Lab, Mystery Events and Backroom.
 - Persistent local wallet and game records.
 - Virtual GBP credits only. No deposits, withdrawals, purchases, cash prizes or real-money wagering.
@@ -35,12 +35,22 @@ This file mirrors the 18-phase roadmap maintained in the project conversation. S
 | 17 | Quality assurance | JavaScript tests, asset parity checks and CI builds configured; physical-device QA remains |
 | 18 | Release preparation and future updates | APK pipeline and size checks configured; signing, release packaging and device sign-off remain |
 
+## Phase 2 mobile interaction and animation additions
+
+- Auto-spin batches (10, 25 or 50) with automatic stop on insufficient credits, app backgrounding, game closure or failed round settlement.
+- Turbo-spin option for shorter reel cycles.
+- Five quick bet presets (10p, 50p, £1, £5 and £10).
+- Staggered three-reel stopping, individual reel landing feedback, win-tier messaging and jackpot-style visual emphasis.
+- Optional short win haptics on Android devices that support WebView vibration; optional sound remains separately controlled.
+- System reduced-motion preference is respected in addition to the in-app setting.
+- The APK size target is flexible: asset quality and completeness take priority, while memory, battery and frame pacing remain performance requirements.
+
 ## Release gates still open
 
 1. Confirm the latest Android debug build workflow on main passes tests, asset parity, debug APK and unsigned release APK steps.
 2. Install the debug APK on a physical Samsung Galaxy A15 5G.
 3. Test first launch, airplane-mode play, wallet persistence after force-close/restart, slot payouts, Mystery Event states, roulette settlement, Android Back, accessibility settings, sound and screen scaling.
-4. Profile memory, battery and animation smoothness; confirm installed size remains below 300 MB.
+4. Profile memory, battery, thermal behaviour and animation smoothness on the target phone; optimise actual bottlenecks rather than enforcing a fixed install-size cap.
 5. Fix device-specific defects and rerun CI.
 6. Produce a signed release only after the owner creates/supplies a signing key and configures it securely. Never commit a keystore or passwords to the repository.
 
@@ -58,7 +68,7 @@ This file mirrors the 18-phase roadmap maintained in the project conversation. S
 - [ ] Wallet and records survive app restarts and malformed/corrupt local state safely recovers.
 - [ ] Roulette payouts are correct for every supported table rule.
 - [ ] App runs in airplane mode with no external runtime requests.
-- [ ] Debug and release APKs are below 50 MB; installed size is below 300 MB.
+- [ ] APK size, installed size, memory use and battery impact are measured and documented; no hard storage ceiling overrides content quality.
 - [ ] Galaxy A15 physical-device test plan passes.
 - [ ] Release signing and reproducible release notes are complete.
 

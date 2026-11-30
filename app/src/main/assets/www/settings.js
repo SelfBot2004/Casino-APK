@@ -1,7 +1,7 @@
 (function(root) {
   "use strict";
   const KEY="lv.settings";
-  const DEFAULTS=Object.freeze({sound:false,reduceMotion:false,highContrast:false,largeText:false,compactCards:false});
+  const DEFAULTS=Object.freeze({sound:false,haptics:false,turboSpin:false,reduceMotion:false,highContrast:false,largeText:false,compactCards:false});
   function load(store) {
     try {
       const saved=JSON.parse(store.getItem(KEY)||"{}");

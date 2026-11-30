@@ -96,67 +96,89 @@
     const theme=slotTheme(state.activeGame?.id),set=THEME_SYMBOLS[theme]||THEME_SYMBOLS.royal;
     return set[symbols.indexOf(symbol)]||symbolArt[symbol]||"★";
   }
-  let spinInProgress=false;
+  let spinInProgress=false, autoSpinsRemaining=0, autoSpinTimer=null, autoSpinBatch=10;
+  function stopAutoSpin(message) {
+    autoSpinsRemaining=0;
+    if(autoSpinTimer!==null){clearTimeout(autoSpinTimer);autoSpinTimer=null;}
+    const autoButton=$("auto-spin");
+    if(autoButton){autoButton.textContent="AUTO SPIN";autoButton.classList.remove("is-active");}
+    if(message) $("game-message").textContent=message;
+  }
+  function scheduleAutoSpin() {
+    if(autoSpinsRemaining<=0)return;
+    if(!$("game-dialog").open){stopAutoSpin("Auto-spin stopped because the game was closed.");return;}
+    if(state.balance<state.bet){stopAutoSpin("Auto-spin stopped: not enough virtual credits.");return;}
+    autoSpinTimer=setTimeout(()=>{autoSpinTimer=null;if(autoSpinsRemaining>0)spin();},preferences.turboSpin?240:520);
+  }
   function spin() {
     if(spinInProgress)return;
     const betPence=Math.round(state.bet*100);
-    if(!Number.isSafeInteger(betPence)||betPence<=0||betPence>10_000_000){$("game-message").textContent="Choose a valid virtual bet.";return;}
-    if(state.balance<state.bet){$("game-message").textContent="Not enough virtual credits. Visit The Vault.";return;}
-    if(!Engine){$("game-message").textContent="Game engine failed to load.";return;}
+    if(!Number.isSafeInteger(betPence)||betPence<=0||betPence>10_000_000){$("game-message").textContent="Choose a valid virtual bet.";stopAutoSpin();return;}
+    if(state.balance<state.bet){$("game-message").textContent="Not enough virtual credits. Visit The Vault.";stopAutoSpin();return;}
+    if(!Engine){$("game-message").textContent="Game engine failed to load.";stopAutoSpin();return;}
     spinInProgress=true;
     const button=$("spin"),reelBox=$("reels");
-    const unlock=()=>{spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";};
+    let settled=false;
+    const unlock=()=>{
+      spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";
+      if(settled&&autoSpinsRemaining>0){autoSpinsRemaining--;const autoButton=$("auto-spin");if(autoButton)autoButton.textContent=autoSpinsRemaining>0?"AUTO · "+autoSpinsRemaining:"AUTO SPIN";scheduleAutoSpin();}
+      else if(!settled&&autoSpinsRemaining>0)stopAutoSpin("Auto-spin stopped because this round could not be completed.");
+    };
     button.disabled=true;button.textContent="SPINNING…";
     let result,forced=false,eventBoost=1;
+    const reduced=preferences.reduceMotion||state.debug.reduceMotion||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const turbo=!!preferences.turboSpin;
+    const spinDuration=reduced?0:(turbo?620:1420);
+    const stopTimers=[];
     try {
+      reelBox.classList.remove("celebrate-win","celebrate-jackpot");
+      $("game-message").classList.remove("is-winning");
       reelBox.classList.add("is-spinning");
+      reelBox.style.setProperty("--reel-cycle",turbo?".12s":".24s");
       reelBox.innerHTML=Array.from({length:3},(_,i)=>{
         const strip=Array.from({length:12},()=>symbols[Math.floor(Math.random()*symbols.length)]);
         return "<div class='reel-window' style='--reel-index:"+i+"'><div class='reel-strip'>"+strip.map(s=>"<span class='reel-cell'>"+symbolGlyph(s)+"</span>").join("")+"</div></div>";
       }).join("");
       $("game-message").textContent="Reels in motion…";
+      if(!reduced){
+        const windows=Array.from(reelBox.querySelectorAll(".reel-window"));
+        windows.forEach((windowEl,i)=>stopTimers.push(setTimeout(()=>windowEl.classList.add("reel-stopped"),spinDuration*(0.48+i*0.17))));
+      }
       result=Engine.spin({rows:1,columns:3,symbols,paylines:[[[0,0],[1,0],[2,0]]],paytable,wildSymbol:"WILD"},betPence);
       if(DEBUG_BUILD&&state.debug.nextSlot){
-        const override=state.debug.nextSlot;
-        const forcedGrid=DebugTools.slotOverride(override);
-        if(forcedGrid){
-          state.debug.nextSlot=null;saveDebug();
-          result.grid=[forcedGrid];
-          result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");
-          result.payoutPence=override==="win"?Math.round(betPence*8):0;
-          forced=true;logDebug("Forced slot outcome",{result:override});
-        }
+        const override=state.debug.nextSlot,forcedGrid=DebugTools.slotOverride(override);
+        if(forcedGrid){state.debug.nextSlot=null;saveDebug();result.grid=[forcedGrid];result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");result.payoutPence=override==="win"?Math.round(betPence*8):0;forced=true;logDebug("Forced slot outcome",{result:override});}
       }
       eventBoost=MysteryEvents?MysteryEvents.multiplier(state.mystery.active,"slot"):1;
       if(eventBoost!==1)result.payoutPence=Engine.applyMultiplier(result.payoutPence,eventBoost);
       if(!Number.isSafeInteger(result.payoutPence)||result.payoutPence<0)throw new RangeError("Invalid slot payout");
     } catch(error) {
-      reelBox.classList.remove("is-spinning");
-      $("game-message").textContent="Spin could not be calculated: "+error.message;
-      unlock();return;
+      stopTimers.forEach(clearTimeout);reelBox.classList.remove("is-spinning");$("game-message").textContent="Spin could not be calculated: "+error.message;unlock();return;
     }
     const win=result.payoutPence/100;
     const finish=()=>{
+      stopTimers.forEach(clearTimeout);
       try {
         reelBox.classList.remove("is-spinning");
         reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+symbolGlyph(s)+"</span></div>").join("");
         if(NativeWallet){
           if(!NativeWallet.commitSpin(betPence,result.payoutPence,state.activeGame.id)){
-            state.balance=NativeWallet.getBalancePence()/100;renderBalance();
-            $("game-message").textContent="The wallet could not commit this spin. No credits were changed.";
-            return;
+            state.balance=NativeWallet.getBalancePence()/100;renderBalance();$("game-message").textContent="The wallet could not commit this spin. No credits were changed.";return;
           }
           state.balance=NativeWallet.getBalancePence()/100;
         } else state.balance=Math.round((state.balance-state.bet+win)*100)/100;
-        $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?"You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
+        settled=true;
+        const winTier=win>=state.bet*10?"JACKPOT-STYLE RETURN":win>=state.bet*3?"BIG WIN":win>0?"WIN":"";
+        $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?winTier+" · You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
+        $("game-message").classList.toggle("is-winning",win>0);
         state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});state.history=state.history.slice(0,100);
-        try { if(Progression)Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin"); }
+        try {if(Progression)Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");if(win>0&&navigator.vibrate&&preferences.haptics)navigator.vibrate(win>=state.bet*10?[35,45,70]:[22]);}
         catch(error){$("game-message").textContent+=" Round settled, but some records could not be saved.";}
-      } catch(error) {
-        $("game-message").textContent="The round encountered a display or record error: "+error.message;
-      } finally { unlock(); }
+        if(win>0&&!reduced)reelBox.classList.add(win>=state.bet*10?"celebrate-jackpot":"celebrate-win");
+      } catch(error) {$("game-message").textContent="The round encountered a display or record error: "+error.message;}
+      finally {unlock();}
     };
-    if(preferences.reduceMotion||state.debug.reduceMotion)finish();else setTimeout(finish,1050);
+    if(spinDuration===0)finish();else setTimeout(finish,spinDuration+180);
   }
   function info(title, html) {
     $("info-title").textContent = title;
@@ -316,8 +338,8 @@
     if(Audio) Audio.setEnabled(!!preferences.sound);
   }
   function showSettings() {
-    const labels={sound:"Sound effects",reduceMotion:"Reduce motion",highContrast:"High contrast",largeText:"Larger text",compactCards:"Compact game cards"};
-    const help={sound:"Short optional interface tones",reduceMotion:"Disable non-essential movement",highContrast:"Increase text and control contrast",largeText:"Make labels easier to read",compactCards:"Fit more games on screen"};
+    const labels={sound:"Sound effects",haptics:"Win haptics",turboSpin:"Turbo spin",reduceMotion:"Reduce motion",highContrast:"High contrast",largeText:"Larger text",compactCards:"Compact game cards"};
+    const help={sound:"Short optional interface tones",haptics:"Short vibration on winning rounds (device support required)",turboSpin:"Shorter reel cycle and quicker result",reduceMotion:"Disable non-essential movement",highContrast:"Increase text and control contrast",largeText:"Make labels easier to read",compactCards:"Fit more games on screen"};
     const rows=Object.keys(labels).map(key=>"<label class='setting-row'><span><strong>"+labels[key]+"</strong><small>"+help[key]+"</small></span><input type='checkbox' data-setting='"+key+"' "+(preferences[key]?"checked":"")+"></label>").join("");
     info("Settings","<p>Personalise the offline interface. Changes are saved on this device.</p><div class='settings-list'>"+rows+"</div><button class='secondary' id='settings-reset'>Reset preferences</button>");
     $("info-content").querySelectorAll("[data-setting]").forEach(input=>input.onchange=()=>{preferences[input.dataset.setting]=input.checked;Settings.save(preferences,localStorage);applyPreferences();if(input.dataset.setting==="sound"&&input.checked&&Audio)Audio.play("tap");});
@@ -392,7 +414,7 @@
       state.roulettePrison=settlement.imprisoned;
       state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});state.history=state.history.slice(0,100);
       const wheel=$("roulette-wheel"),ball=$("roulette-ball"),pocketIndex=Roulette.WHEEL.indexOf(number);
-      const reduced=preferences.reduceMotion||state.debug.reduceMotion;
+      const reduced=preferences.reduceMotion||state.debug.reduceMotion||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       if(wheel&&!reduced){
         wheel.style.setProperty("--wheel-stop",(1800-pocketIndex*360/37)+"deg");
         wheel.classList.remove("is-spinning");void wheel.offsetWidth;wheel.classList.add("is-spinning");
@@ -418,11 +440,16 @@
     }
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
-  $("close-game").onclick = () => $("game-dialog").close();
+  $("close-game").onclick = () => {stopAutoSpin();$("game-dialog").close();};
   $("close-info").onclick = () => $("info-dialog").close();
   $("spin").onclick = spin;
+  $("auto-spin").onclick = () => {if(autoSpinsRemaining>0){stopAutoSpin("Auto-spin stopped.");return;}autoSpinsRemaining=autoSpinBatch;$("auto-spin").textContent="AUTO · "+autoSpinsRemaining;$("auto-spin").classList.add("is-active");spin();};
+  $("auto-count").onchange = e => {autoSpinBatch=Number(e.target.value)||10;};
+  $("bet-preset").querySelectorAll("[data-bet]").forEach(b=>b.onclick=()=>{state.bet=Number(b.dataset.bet);updateBet();});
   $("bet-down").onclick = () => { state.bet=Math.max(.1,Math.round((state.bet-.5)*100)/100);updateBet(); };
   $("bet-up").onclick = () => { state.bet=Math.min(100,Math.round((state.bet+.5)*100)/100);updateBet(); };
+  $("game-dialog").addEventListener("close",()=>stopAutoSpin());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAutoSpin("Auto-spin paused when Lucky Vault is in the background.");});
   document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings,mystery:showMysteryEvents,bonus:showBonusLab,daily:showDailyReward}[b.dataset.panel]||showSettings)()));
   document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x===b));
