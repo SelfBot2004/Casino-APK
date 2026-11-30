@@ -278,11 +278,29 @@
     });
   }
   function showBonusLab() {
-    const modules=[["free-spins","Free Spins"],["multiplier","Multipliers"],["cascade","Cascades"],["hold-win","Hold & Win"],["pick","Pick Bonus"],["wheel","Prize Wheel"],["collection","Collections"]];
-    info("Bonus Lab",'<p>Run bonus systems independently. These previews do not change your wallet.</p><div class="bonus-buttons">'+modules.map(x=>'<button data-bonus="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><section class="bonus-output" id="bonus-output">Choose a module to preview its result.</section>');
+    const modules=[["free-spins","Free Spins"],["multiplier","Multiplier Vault"],["cascade","Cascade Challenge"],["hold-win","Hold & Win"],["pick","Pick a Prize"],["wheel","Prize Wheel"],["collection","Collection Challenge"]];
+    info("Bonus Lab",'<p>Play standalone bonus rounds and test their mechanics. Showcase awards are virtual only and do not alter your main wallet.</p><div class="bonus-buttons">'+modules.map(x=>'<button data-bonus="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><section class="bonus-output" id="bonus-output" aria-live="polite">Choose a bonus game to inspect its rules.</section><div id="bonus-play-controls" class="bonus-buttons"></div>');
+    const output=$("bonus-output"),controls=$("bonus-play-controls");
+    const renderResult=result=>{output.textContent=result.title+"\n"+result.summary+"\nShowcase award: "+money((result.awardPence||0)/100)+"\n"+JSON.stringify(result.detail,null,2);};
     $("info-content").querySelectorAll("[data-bonus]").forEach(b=>b.onclick=()=>{
-      try { const result=BonusLab.run(b.dataset.bonus,Engine,Roulette);$("bonus-output").textContent=result.title+"\\n"+result.summary+"\\n"+JSON.stringify(result.detail,null,2); }
-      catch(error){$("bonus-output").textContent="Preview unavailable: "+error.message;}
+      const type=b.dataset.bonus;
+      try {
+        const preview=BonusLab.run(type,Engine,Roulette);
+        output.textContent=preview.title+"\n"+preview.summary+"\nPreview only — choose a round below to play.";
+        const choices=type==="pick"?[0,1,2,3,4,5].map(n=>'<button data-bonus-choice="'+n+'">Pick '+(n+1)+'</button>').join("")
+          :type==="multiplier"?[2,3,5,10].map(n=>'<button data-bonus-choice="'+n+'">'+n+'×</button>').join("")
+          :type==="collection"?[1,2,3,4,5].map(n=>'<button data-bonus-choice="'+n+'">'+n+' tokens</button>').join("")
+          :'<button class="primary" data-bonus-play="'+type+'">PLAY ROUND</button>';
+        controls.innerHTML=choices;
+        controls.querySelectorAll("[data-bonus-choice]").forEach(choice=>choice.onclick=()=>{
+          try{renderResult(BonusLab.play(type,Number(choice.dataset.bonusChoice),Engine,Roulette));}
+          catch(error){output.textContent="Bonus round unavailable: "+error.message;}
+        });
+        controls.querySelectorAll("[data-bonus-play]").forEach(play=>play.onclick=()=>{
+          try{renderResult(BonusLab.play(type,null,Engine,Roulette));}
+          catch(error){output.textContent="Bonus round unavailable: "+error.message;}
+        });
+      } catch(error){output.textContent="Preview unavailable: "+error.message;controls.innerHTML="";}
     });
   }
   function openBackroom() {
