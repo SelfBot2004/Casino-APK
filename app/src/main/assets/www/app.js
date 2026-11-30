@@ -18,7 +18,7 @@
     const raw = localStorage.getItem(key);
     if (raw === null) return fallback;
     const value = Number(raw);
-    return Number.isFinite(value) && value >= 0 ? value : fallback;
+    return Number.isFinite(value) && value >= 0 && value <= 999999999.99 ? value : fallback;
   };
   const readHistory = () => {
     try { const value = JSON.parse(localStorage.getItem("lv.history") || "[]"); return Array.isArray(value) ? value : []; }
@@ -37,11 +37,21 @@
     mystery: readObject("lv.mystery", {active:null,history:[]}),
     debug: readObject("lv.debug", {nextSlot:null,nextRoulette:null,log:[]})
   };
+  state.history=Array.isArray(state.history)?state.history.filter(x=>x&&typeof x==="object").slice(0,100):[];
+  state.roulettePrison=Array.isArray(state.roulettePrison)?state.roulettePrison:[];
+  state.mystery=state.mystery&&typeof state.mystery==="object"&&!Array.isArray(state.mystery)?state.mystery:{active:null,history:[]};
+  state.mystery.history=Array.isArray(state.mystery.history)?state.mystery.history.slice(0,30):[];
+  if(state.mystery.active&&(!MysteryEvents||!MysteryEvents.getEvent(state.mystery.active.eventId)))state.mystery.active=null;
+  state.debug=state.debug&&typeof state.debug==="object"&&!Array.isArray(state.debug)?state.debug:{};
+  state.debug.log=Array.isArray(state.debug.log)?state.debug.log.slice(0,200):[];
+  state.debug.nextSlot=["win","lose"].includes(state.debug.nextSlot)?state.debug.nextSlot:null;
+  state.debug.nextRoulette=Number.isInteger(state.debug.nextRoulette)&&state.debug.nextRoulette>=0&&state.debug.nextRoulette<=36?state.debug.nextRoulette:null;
+  state.debug.animationSpeed=[0.5,1,2].includes(Number(state.debug.animationSpeed))?Number(state.debug.animationSpeed):1;
+  state.debug.reduceMotion=!!state.debug.reduceMotion;
   const $ = id => document.getElementById(id);
   const money = n => "£" + Number(n).toFixed(2);
   function save() {
-    localStorage.setItem("lv.balance", String(state.balance));
-    localStorage.setItem("lv.history", JSON.stringify(state.history.slice(0,100)));
+    try { localStorage.setItem("lv.balance",String(state.balance));localStorage.setItem("lv.history",JSON.stringify(state.history.slice(0,100))); } catch (_) { /* Room wallet remains authoritative on Android. */ }
     renderBalance();
   }
   function renderBalance() { $("balance").textContent = money(state.balance); }
