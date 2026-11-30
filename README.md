@@ -1,45 +1,46 @@
 # Lucky Vault
 
-An offline, single-player casino-style simulator for Android, initially targeting the Samsung Galaxy A15.
+An offline-first, single-player Android casino-style simulator, initially targeting the Samsung Galaxy A15.
 
-**This is a virtual-credit game only.** There are no deposits, withdrawals, payments, cash prizes, real-money wagering, or external casino accounts.
+**Virtual credits only.** There are no deposits, withdrawals, payments, cash prizes, real-money wagering, or external casino accounts.
 
-## Current status
+## Current development build
 
-The first commit establishes a mobile-first, offline-friendly web prototype that can later be packaged inside a native Android WebView shell.
+- Native Kotlin Android shell with a local WebView interface and Room-backed virtual-credit wallet.
+- 30-entry catalogue with 29 slot concepts and a separate European roulette hybrid. Catalogue entries are not all completed standalone games.
+- Shared slot engine, moving themed reel strips, landing effects, Mystery Events and Bonus Lab previews.
+- European single-zero roulette with Standard, La Partage and En Prison settlement.
+- Local lifetime records, achievements, daily virtual-credit rewards and event history.
+- Saved sound and accessibility preferences, plus release-gated developer controls.
+- Original CSS interface artwork, vector launcher icon and optional locally synthesized sound cues.
+- No external runtime network dependency; web assets are bundled in the APK.
 
-- Lobby and game catalogue
-- Local virtual-credit balance
-- Basic slot-machine demo with simulated outcomes
-- Local save using browser storage
-- Responsive portrait layout
-- No external assets, fonts, analytics, or network calls
+## Build and test
 
-## Run
+Run the automated JavaScript checks:
 
-Open `index.html` in a browser. The prototype is designed to work without an internet connection once the files are present locally.
+```sh
+npm test
+```
 
-## Planned Android packaging
+The GitHub Actions workflow builds a debug APK and an unsigned release APK, checks each against a 50 MB size ceiling, and uploads them as a temporary workflow artifact.
 
-The next phase is a Kotlin Android application with a local WebView runtime, Room-backed persistence, and a GitHub Actions APK build. The APK will be tested on a Samsung Galaxy A15 before performance claims are made.
+The unsigned release APK is not store-ready. A signed release requires a separate signing configuration and key management.
+
+## Device validation still required
+
+The Android build must complete successfully, then the APK needs to be installed and exercised on a physical Samsung Galaxy A15. The emulator/CI build does not establish real-device performance, battery use, animation smoothness or save recovery.
 
 ## Project principles
 
-- Offline-first; all game logic and assets stored locally
-- Virtual credits only; no real-money functionality
-- Original artwork, names, sounds, and animations
-- Third-party assets included only when their licences permit redistribution
-- Debug controls clearly labelled and kept separate from normal play
+- Offline-first; game logic and assets are stored locally.
+- Virtual credits only; no real-money functionality.
+- Original artwork, names, sounds and animations.
+- Third-party assets only when redistribution rights are clear.
+- Debug controls are labelled and disabled in release builds.
 
-See [ROADMAP.md](docs/ROADMAP.md) and [ASSET_CREDITS.md](ASSET_CREDITS.md).
+The development roadmap and feature priorities are tracked in the project conversation rather than maintained as a repository roadmap.
 
+## Asset and feature status
 
-## Current development systems
-
-- Offline Android WebView shell with a Room-backed virtual-credit wallet.
-- 30-entry game catalogue, shared slot/roulette engines, Mystery Events, and Bonus Lab previews.
-- Local lifetime statistics, claim-once achievements, daily virtual-credit rewards, and saved accessibility preferences.
-- Optional synthesized UI tones; no external audio assets or network dependency.
-- Debug and release APK build checks in GitHub Actions, including offline asset mirror verification and a 50 MB per-APK size ceiling.
-
-All balances and rewards are simulated credits with no cash value. Several catalogue entries remain metadata/feature concepts rather than finished standalone games; this build is a development simulator, not a completed 30-game commercial product.
+The current reel movement and theme effects are lightweight CSS animations, not bespoke frame-by-frame artwork for every slot. Bonus Lab systems are previews; individual bonus games, character animation scenes, unique slot backgrounds and full roulette presentation still need dedicated implementation. The asset/licence register is in [ASSET_CREDITS.md](ASSET_CREDITS.md).
