@@ -41,6 +41,46 @@
     else if (next.remaining > 0) next.remaining -= 1;
     return next;
   }
-  root.LuckyVaultEngine = { roundPence, evaluateLine, evaluateLines, makeGrid, spin, advanceFreeSpins };
+  function applyMultiplier(basePence, multiplier) {
+    if (!Number.isSafeInteger(basePence) || basePence < 0 || !Number.isFinite(multiplier) || multiplier < 0)
+      throw new RangeError("Invalid payout or multiplier");
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.round(basePence * multiplier));
+  }
+  function dropSymbols(grid, removedCells, refill = () => "A") {
+    const rows = grid.length, columns = grid[0]?.length || 0;
+    const removed = new Set(removedCells.map(([x,y]) => x + ":" + y));
+    const result = Array.from({length:rows},()=>Array(columns).fill(null));
+    for(let x=0;x<columns;x++) {
+      const survivors=[];
+      for(let y=rows-1;y>=0;y--) if(!removed.has(x+":"+y)) survivors.push(grid[y][x]);
+      let y=rows-1;
+      for(const symbol of survivors) result[y--][x]=symbol;
+      while(y>=0) { result[y][x]=refill(x,y); y--; }
+    }
+    return result;
+  }
+  function advanceHoldAndWin(state, landedValues, rules = {}) {
+    const locked=[...(state.lockedValues || [])];
+    for(const value of landedValues) if(Number.isSafeInteger(value) && value>=0) locked.push(value);
+    const start=rules.startRespins || 3;
+    const remaining=landedValues.length ? (rules.resetRespins || start) : Math.max(0,(state.respins ?? start)-1);
+    const target=rules.targetCoins || 10;
+    return {lockedValues:locked,respins:remaining,totalValuePence:locked.reduce((a,b)=>a+b,0),
+      complete:remaining===0 || locked.length>=target};
+  }
+  function pickPrize(prizes, rng = Math.random) {
+    if(!Array.isArray(prizes) || prizes.length===0) throw new RangeError("At least one prize is required");
+    const index=Math.max(0,Math.min(prizes.length-1,Math.floor(rng()*prizes.length)));
+    return {index,prize:prizes[index]};
+  }
+  function advanceCollection(state, collected, rules = {}) {
+    const threshold=rules.threshold || 10;
+    const amount=Number.isFinite(collected) ? Math.max(0,Math.floor(collected)) : 0;
+    const total=(state.count || 0)+amount;
+    const awards=Math.floor(total/threshold);
+    return {count:total%threshold,awards:(state.awards || 0)+awards,totalCollected:(state.totalCollected || 0)+amount};
+  }
+  root.LuckyVaultEngine = { roundPence, evaluateLine, evaluateLines, makeGrid, spin, advanceFreeSpins,
+    applyMultiplier, dropSymbols, advanceHoldAndWin, pickPrize, advanceCollection };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LuckyVaultEngine;
 })(typeof window !== "undefined" ? window : globalThis);
