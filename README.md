@@ -13,7 +13,7 @@ An offline-first, single-player Android casino-style simulator, initially target
 - Mystery Events with retryable virtual rewards and independent Bonus Lab previews.
 - European single-zero roulette with Standard, La Partage and En Prison settlement.
 - Local lifetime records, achievements, daily virtual-credit rewards and event history.
-- Saved sound and accessibility preferences, plus release-gated developer controls.
+- Saved sound and accessibility preferences, release-gated developer controls, and dialog-aware Android Back navigation.
 - Original CSS interface artwork, vector launcher icon and optional locally synthesized sound cues.
 - No external runtime network dependency; web assets are bundled in the APK.
 
