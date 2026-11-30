@@ -4,6 +4,7 @@
   const Engine = window.LuckyVaultEngine;
   const Roulette = window.LuckyVaultRoulette;
   const NativeWallet = window.LuckyVaultWallet;
+  const RouletteTables = window.LuckyVaultRouletteTables || [];
   const DEFAULT_BALANCE = 1000;
   const readNumber = (key, fallback) => {
     const raw = localStorage.getItem(key);
@@ -20,7 +21,7 @@
     bet: 1,
     history: readHistory(),
     activeGame: GAMES[0],
-    rouletteTable: "Grand Table",
+    rouletteTable: RouletteTables[0]?.name || "Grand Table",
     rouletteBet: {type:"straight",value:7}
   };
   const $ = id => document.getElementById(id);
@@ -101,11 +102,16 @@
     info("Settings", "Lucky Vault is designed to run offline. Sound, graphics, accessibility and performance controls will be added in later development phases.");
   }
   function showRoulette() {
-    const tables = ["Grand Table","Royal Table","Neon Nights","Olympus Table","High Roller"];
+    const tables = RouletteTables.length ? RouletteTables : [{name:"Grand Table",dealer:"Victoria",description:"European roulette",greeting:"Place your virtual bets."}];
+    const activeTable = tables.find(t=>t.name===state.rouletteTable) || tables[0];
     const red = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
     const numberButtons = Array.from({length:37},(_,n)=>`<button class="secondary" data-rnumber="${n}" style="min-width:32px;background:${n===0?"#26764a":red.has(n)?"#922f36":"#25252d"}">${n}</button>`).join("");
-    info("Roulette Room", `<p>European single-zero roulette · Virtual credits only.</p><label for="roulette-table">TABLE</label><select id="roulette-table">${tables.map(t=>`<option ${t===state.rouletteTable?"selected":""}>${t}</option>`).join("")}</select><p>Choose a number or an outside bet. Bet size: <strong>${money(state.bet)}</strong>.</p><div class="balance-actions"><button data-rtype="red">Red</button><button data-rtype="black">Black</button><button data-rtype="odd">Odd</button><button data-rtype="even">Even</button><button data-rtype="low">1–18</button><button data-rtype="high">19–36</button></div><div class="roulette-number-grid" style="display:flex;flex-wrap:wrap;gap:5px;margin:12px 0">${numberButtons}</div><p id="roulette-selection">Selected: ${state.rouletteBet.type} ${state.rouletteBet.value ?? ""}</p><button class="primary" id="roulette-spin">SPIN WHEEL</button><p id="roulette-result" aria-live="polite"></p>`);
-    $("roulette-table").onchange = e => { state.rouletteTable = e.target.value; };
+    info("Roulette Room", `<p>European single-zero roulette · Virtual credits only.</p><label for="roulette-table">TABLE</label><select id="roulette-table">${tables.map(t=>`<option value="${t.name}" ${t.name===state.rouletteTable?"selected":""}>${t.name}</option>`).join("")}</select><p id="roulette-dealer"><strong>${activeTable.dealer}</strong> · ${activeTable.description}<br>${activeTable.greeting}</p><p>Choose a number or an outside bet. Bet size: <strong>${money(state.bet)}</strong>.</p><div class="balance-actions"><button data-rtype="red">Red</button><button data-rtype="black">Black</button><button data-rtype="odd">Odd</button><button data-rtype="even">Even</button><button data-rtype="low">1–18</button><button data-rtype="high">19–36</button></div><div class="roulette-number-grid" style="display:flex;flex-wrap:wrap;gap:5px;margin:12px 0">${numberButtons}</div><p id="roulette-selection">Selected: ${state.rouletteBet.type} ${state.rouletteBet.value ?? ""}</p><button class="primary" id="roulette-spin">SPIN WHEEL</button><p id="roulette-result" aria-live="polite"></p>`);
+    $("roulette-table").onchange = e => {
+      state.rouletteTable = e.target.value;
+      const selected = tables.find(t=>t.name===state.rouletteTable);
+      $("roulette-dealer").innerHTML = `<strong>${selected.dealer}</strong> · ${selected.description}<br>${selected.greeting}`;
+    };
     $("info-content").querySelectorAll("[data-rtype]").forEach(b=>b.onclick=()=>{state.rouletteBet={type:b.dataset.rtype,value:null};$("roulette-selection").textContent="Selected: "+b.dataset.rtype;});
     $("info-content").querySelectorAll("[data-rnumber]").forEach(b=>b.onclick=()=>{state.rouletteBet={type:"straight",value:Number(b.dataset.rnumber)};$("roulette-selection").textContent="Selected: straight-up "+b.dataset.rnumber;});
     $("roulette-spin").onclick = playRoulette;
