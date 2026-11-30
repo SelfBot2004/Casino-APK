@@ -134,6 +134,7 @@ test("slot engine rejects unsafe bets and invalid grid dimensions",()=>{
 test("roulette enforces wallet bet bounds and supports La Partage on zero",()=>{
   assert.equal(roulette.validBet({type:"red",value:null,amountPence:10000001}),false);
   assert.equal(roulette.settle(0,[{type:"red",value:null,amountPence:101}],{rule:"la-partage"})[0].payoutPence,50);
+  assert.equal(roulette.settle(0,[{type:"red",value:null,amountPence:101}],{rule:"la-partage"})[0].win,true);
   assert.equal(roulette.settle(0,[{type:"red",value:null,amountPence:100}])[0].payoutPence,0);
 });
 test("lifetime progression survives the recent-history cap",()=>{
