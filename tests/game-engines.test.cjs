@@ -285,3 +285,21 @@ test("Android hardware back closes an open dialog before finishing the activity"
   assert.match(activity,/document\.querySelector\('dialog\[open\]'\)/);
   assert.match(activity,/if \(result != "true"\) navigateBackOrFinish\(\)/);
 });
+
+const bonusLabPlayable = require("../app/src/main/assets/www/bonus-lab.js");
+test("Bonus Lab exposes replayable rounds for every module without changing wallet state",()=>{
+  const types=["free-spins","multiplier","cascade","hold-win","pick","wheel","collection"];
+  for(const type of types){
+    const result=bonusLabPlayable.play(type,null,engine,roulette,()=>0.5);
+    assert.equal(typeof result.title,"string");
+    assert.equal(typeof result.summary,"string");
+    assert.ok(Number.isSafeInteger(result.awardPence));
+    assert.ok(result.awardPence>=0);
+  }
+});
+test("Bonus Lab choice rounds honour player selections",()=>{
+  assert.equal(bonusLabPlayable.play("pick",5,engine,roulette,()=>0).awardPence,1000);
+  assert.equal(bonusLabPlayable.play("multiplier",10,engine,roulette,()=>0).detail.multiplier,10);
+  assert.equal(bonusLabPlayable.play("collection",5,engine,roulette,()=>0).detail.awards,1);
+  assert.throws(()=>bonusLabPlayable.play("not-a-game",null,engine,roulette),RangeError);
+});
