@@ -92,7 +92,7 @@
     const win=result.payoutPence/100;
     const finish=()=>{
       reelBox.classList.remove("is-spinning");
-      reelBox.innerHTML=result.grid[0].map(s=>"<div class='reel-result'><span>"+(symbolArt[s]||"★")+"</span></div>").join("");
+      reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+(symbolArt[s]||"★")+"</span></div>").join("");
       if(NativeWallet){
         if(!NativeWallet.commitSpin(Math.round(state.bet*100),result.payoutPence,state.activeGame.id)){
           state.balance=NativeWallet.getBalancePence()/100;renderBalance();
