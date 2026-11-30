@@ -57,7 +57,7 @@
   }
   function renderBalance() { $("balance").textContent = money(state.balance); }
   function renderGames() {
-    $("game-grid").innerHTML = GAMES.map(g => `<button class="game-card" data-game="${g.id}"><span class="game-tag">${g.tag}</span><span class="game-icon">${g.icon}</span><strong>${g.name}</strong><small>${g.desc}</small></button>`).join("");
+    $("game-grid").innerHTML = GAMES.map(g => `<button class="game-card" data-game="${g.id}"><span class="game-tag">${g.tag}</span><span class="game-icon">${g.icon}</span><strong>${g.name}</strong><small>${g.desc}</small><small class="game-features">BONUS MODES · ${(g.features||[]).map(feature=>feature.replace(/-/g," ").toUpperCase()).join(" · ")}</small></button>`).join("");
     $("game-grid").querySelectorAll("[data-game]").forEach(b => b.addEventListener("click", () => openGame(GAMES.find(g => g.id === b.dataset.game))));
     const count = document.querySelector(".count");
     if (count) count.textContent = String(GAMES.length).padStart(2,"0") + " / 30 GAMES IN CATALOGUE";
