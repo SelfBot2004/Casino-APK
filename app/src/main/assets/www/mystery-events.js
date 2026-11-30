@@ -32,10 +32,10 @@
     const completed=progress>=state.target;
     const expired=roundsRemaining===0 && !completed;
     const next={...state,progress,roundsRemaining,status:completed?"completed":expired?"expired":"active",
-      rewardPence:completed?event.rewardPence:0,claimed:completed};
+      rewardPence:completed?event.rewardPence:0,claimed:false};
     return {state:next,rewardPence:next.rewardPence,completed,expired};
   }
-  function choose(rng=Math.random) {
+  function claimReward(state) {\n    if(!state || state.status!=="completed" || state.claimed || !Number.isSafeInteger(state.rewardPence) || state.rewardPence<=0) return null;\n    return {...state,claimed:true};\n  }\n  function choose(rng=Math.random) {
     const index=Math.max(0,Math.min(EVENTS.length-1,Math.floor(rng()*EVENTS.length)));
     return EVENTS[index];
   }
@@ -44,6 +44,6 @@
     const event=getEvent(state.eventId);
     return event ? event.multiplier : 1;
   }
-  root.LuckyVaultMysteryEvents={EVENTS,getEvent,start,advance,choose,multiplier};
+  root.LuckyVaultMysteryEvents={EVENTS,getEvent,start,advance,claimReward,choose,multiplier};
   if(typeof module!=="undefined" && module.exports) module.exports=root.LuckyVaultMysteryEvents;
 })(typeof window!=="undefined"?window:globalThis);
