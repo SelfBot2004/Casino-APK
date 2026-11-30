@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+require("../app/src/main/assets/www/catalog.js");
 const engine = require("../app/src/main/assets/www/game-engine.js");
 const roulette = require("../app/src/main/assets/www/roulette-engine.js");
 
@@ -184,4 +186,18 @@ test("En Prison holds an even-money stake on zero and releases it on a later win
 test("achievement cannot be claimed before its milestone is met",()=>{
   const store=createMemoryStore();
   assert.equal(progressionModule.claimAchievement("hundred-rounds",store),null);
+});
+
+test("every slot in the catalogue has a theme and Android mirrors stay identical",()=>{
+  const app=fs.readFileSync("app.js","utf8");
+  const bundledApp=fs.readFileSync("app/src/main/assets/www/app.js","utf8");
+  const styles=fs.readFileSync("styles.css","utf8");
+  const bundledStyles=fs.readFileSync("app/src/main/assets/www/styles.css","utf8");
+  assert.equal(app,bundledApp);
+  assert.equal(styles,bundledStyles);
+  const map=app.match(/const SLOT_THEMES=\{([^}]+)\}/);
+  assert.ok(map,"slot theme map exists");
+  for(const game of globalThis.LuckyVaultCatalog.filter(item=>item.id!=="olympus-wheel"))
+    assert.match(map[1],new RegExp('"'+game.id+'"\\s*:'));
+  assert.match(styles,/@keyframes slotReelTravel/);
 });
