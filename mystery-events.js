@@ -27,8 +27,10 @@
     if(!state || state.status!=="active") return {state, rewardPence:0, completed:false};
     const event=getEvent(state.eventId);
     if(!event) throw new RangeError("Unknown active mystery event");
-    const progress=state.progress+(matches(event,round)?1:0);
-    const roundsRemaining=Math.max(0,state.roundsRemaining-1);
+    const currentProgress=Number.isSafeInteger(state.progress)?Math.max(0,Math.min(event.target,state.progress)):0;
+    const currentRemaining=Number.isSafeInteger(state.roundsRemaining)?Math.max(0,Math.min(event.duration,state.roundsRemaining)):event.duration;
+    const progress=currentProgress+(matches(event,round)?1:0);
+    const roundsRemaining=Math.max(0,currentRemaining-1);
     const completed=progress>=state.target;
     const expired=roundsRemaining===0 && !completed;
     const next={...state,progress,roundsRemaining,status:completed?"completed":expired?"expired":"active",
@@ -36,11 +38,13 @@
     return {state:next,rewardPence:next.rewardPence,completed,expired};
   }
   function claimReward(state) {
-    if(!state || state.status!=="completed" || state.claimed || !Number.isSafeInteger(state.rewardPence) || state.rewardPence<=0) return null;
+    const event=state&&getEvent(state.eventId);
+    if(!event || state.status!=="completed" || state.claimed || state.progress<event.target || state.rewardPence!==event.rewardPence) return null;
     return {...state,claimed:true};
   }
   function choose(rng=Math.random) {
-    const index=Math.max(0,Math.min(EVENTS.length-1,Math.floor(rng()*EVENTS.length)));
+    const sample=Number(rng());
+    const index=Math.floor((Number.isFinite(sample)?Math.min(.999999999,Math.max(0,sample)):0)*EVENTS.length);
     return EVENTS[index];
   }
   function multiplier(state, gameType) {
