@@ -182,7 +182,7 @@
     const rows=state.history.slice(0,20).map(h=>"<article class='record-row'><strong>"+h.game+"</strong><span>Bet "+money(h.bet)+" · Return "+money(h.win)+"</span><small>"+new Date(h.time).toLocaleString()+"</small></article>").join("");
     const achievements=report.achievements.map(x=>"<article class='achievement "+(x.claimed?"is-claimed":"")+"'><strong>"+x.name+"</strong><span>"+x.description+"</span><small>"+(x.claimed?"Claimed":"Unlocked · "+money(x.rewardPence/100))+"</small>"+(x.claimed?"":"<button data-achievement='"+x.id+"'>Claim reward</button>")+"</article>").join("");
     info("Game Records","<section class='stats-grid'><div><strong>"+s.rounds+"</strong><small>Rounds</small></div><div><strong>"+s.wins+"</strong><small>Winning rounds</small></div><div><strong>"+money(s.wageredPence/100)+"</strong><small>Total wagered</small></div><div><strong>"+money(s.returnedPence/100)+"</strong><small>Total returned</small></div><div><strong>"+money(s.bestWinPence/100)+"</strong><small>Best return</small></div><div><strong>"+s.uniqueGames+"</strong><small>Games tried</small></div></section><h3>Achievements</h3>"+(achievements||"<p>Play a few rounds to unlock achievements.</p>")+"<h3>Recent rounds</h3>"+(rows||"<p>No rounds recorded yet.</p>"));
-    $("info-content").querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>{const eligible=Progression.evaluate(state.history,localStorage).achievements.find(x=>x.id===b.dataset.achievement);if(!eligible||Math.round(state.balance*100)+eligible.rewardPence>99999999999){alert("Reward cannot be claimed at the current balance.");return;}const prize=eligible;if(!applyCreditDelta(prize.rewardPence)){alert("Wallet limit reached; spend some credits before claiming.");return;}const claimed=Progression.claimAchievement(b.dataset.achievement,localStorage);if(claimed){Audio&&Audio.play("win");showRecords();}else{applyCreditDelta(-prize.rewardPence);alert("Could not claim this reward.");}});
+    $("info-content").querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>{const eligible=Progression.evaluate(state.history,localStorage).achievements.find(x=>x.id===b.dataset.achievement);if(!eligible||Math.round(state.balance*100)+eligible.rewardPence>99999999999){alert("Reward cannot be claimed at the current balance.");return;}const prize=eligible;if(!applyCreditDelta(prize.rewardPence)){alert("Wallet limit reached; spend some credits before claiming.");return;}let claimed=null;try{claimed=Progression.claimAchievement(b.dataset.achievement,localStorage);}catch(_){}if(claimed){Audio&&Audio.play("win");showRecords();}else{applyCreditDelta(-prize.rewardPence);alert("The achievement could not be saved; the credits were returned.");}});
   }
   function showDailyReward() {
     const status=Progression.dailyStatus(localStorage);
@@ -193,8 +193,9 @@
       if(!current.canClaim)return;
       const expected=1000+Math.max(0,Math.min(6,current.streak))*250;
       if(!applyCreditDelta(expected)){alert("Wallet limit reached; spend some credits before claiming.");return;}
-      const reward=Progression.claimDaily(localStorage);
-      if(!reward){applyCreditDelta(-expected);alert("Today's reward was already claimed.");return;}
+      let reward=null;
+      try { reward=Progression.claimDaily(localStorage); } catch (_) {}
+      if(!reward){applyCreditDelta(-expected);alert("Today's reward could not be saved; the credits were returned.");return;}
       Audio&&Audio.play("win");showDailyReward();
     };
   }
@@ -202,7 +203,7 @@
   state.debug.reduceMotion = !!state.debug.reduceMotion;
   function applyDebugMotion() { document.documentElement.style.setProperty("--debug-motion-speed",String(state.debug.animationSpeed)); document.body.classList.toggle("debug-reduced-motion",state.debug.reduceMotion); }
   applyDebugMotion();
-  function saveMystery() { try { localStorage.setItem("lv.mystery",JSON.stringify(state.mystery)); } catch (_) {} }
+  function saveMystery() { try { localStorage.setItem("lv.mystery",JSON.stringify(state.mystery));return true; } catch (_) { return false; } }
   function saveDebug() { try { localStorage.setItem("lv.debug",JSON.stringify(state.debug)); } catch (_) {} }
   function logDebug(action,details={}) {
     state.debug.log=DebugTools.appendLog(state.debug.log,{action,details,at:new Date().toISOString()});
@@ -224,10 +225,15 @@
     const active=state.mystery.active;
     if(!active||active.status!=="completed"||active.claimed||!MysteryEvents)return false;
     if(!applyCreditDelta(active.rewardPence))return false;
+    const previousHistory=state.mystery.history.slice();
     state.mystery.active=MysteryEvents.claimReward(active);
     state.mystery.history.unshift({eventId:active.eventId,status:"reward-claimed",rewardPence:active.rewardPence,at:new Date().toISOString()});
     state.mystery.history=state.mystery.history.slice(0,30);
-    saveMystery();return true;
+    if(!saveMystery()){
+      state.mystery.active=active;state.mystery.history=previousHistory;
+      applyCreditDelta(-active.rewardPence);return false;
+    }
+    return true;
   }
   function processMysteryRound(gameType,won) {
     if(!MysteryEvents)return;
@@ -353,6 +359,7 @@
       const payoutPence=rule==="en-prison"?settlement.totalPayoutPence:settlement.results.reduce((sum,item)=>sum+item.payoutPence,0);
       if(!Number.isSafeInteger(payoutPence)||payoutPence<0)throw new RangeError("Invalid roulette payout");
       const payout=payoutPence/100;
+      const balanceBefore=state.balance;
       if(NativeWallet){
         if(!NativeWallet.commitSpin(betPence,payoutPence,"olympus-wheel")){
           state.balance=NativeWallet.getBalancePence()/100;renderBalance();
@@ -365,8 +372,16 @@
         if(!DebugTools.validateBalance(next))throw new RangeError("Wallet limit reached");
         state.balance=next/100;
       }
+      try { localStorage.setItem("lv.roulette-prison",JSON.stringify(settlement.imprisoned)); }
+      catch(error) {
+        let rolledBack=false;
+        if(NativeWallet)rolledBack=NativeWallet.adjustDemoCredits(betPence-payoutPence);
+        else {state.balance=balanceBefore;rolledBack=true;save();}
+        if(NativeWallet)state.balance=NativeWallet.getBalancePence()/100;
+        $("roulette-result").textContent=rolledBack?"Could not save En Prison state; the wallet adjustment was reversed.":"Could not save En Prison state and wallet rollback failed. Do not spin again until the balance is checked.";
+        unlock();return;
+      }
       state.roulettePrison=settlement.imprisoned;
-      try { localStorage.setItem("lv.roulette-prison",JSON.stringify(state.roulettePrison)); } catch (_) {}
       state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});state.history=state.history.slice(0,100);
       const wheel=$("roulette-wheel"),ball=$("roulette-ball"),pocketIndex=Roulette.WHEEL.indexOf(number);
       const reduced=preferences.reduceMotion||state.debug.reduceMotion;
