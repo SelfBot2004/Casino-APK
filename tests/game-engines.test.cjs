@@ -47,3 +47,29 @@ test("roulette rejects invalid numbers and malformed bets", () => {
   assert.equal(roulette.validBet({type:"street",value:[1,2,4],amountPence:100}),false);
   assert.equal(roulette.validBet({type:"corner",value:[1,2,4,5],amountPence:100}),true);
 });
+
+test("multiplier calculation uses integer pence", () => {
+  assert.equal(engine.applyMultiplier(125, 2.5), 313);
+  assert.throws(()=>engine.applyMultiplier(-1,2),RangeError);
+});
+test("cascade removes marked cells and refills from the top", () => {
+  const grid=[["A","B"],["C","D"],["E","F"]];
+  const next=engine.dropSymbols(grid,[[0,1]],(x,y)=>"X"+y);
+  assert.deepEqual(next.map(row=>row[0]),["X0","A","E"]);
+  assert.deepEqual(next.map(row=>row[1]),["B","D","F"]);
+});
+test("hold-and-win resets respins when a coin lands", () => {
+  const next=engine.advanceHoldAndWin({lockedValues:[100],respins:1},[250],{startRespins:3,targetCoins:5});
+  assert.equal(next.respins,3);
+  assert.equal(next.totalValuePence,350);
+  assert.equal(next.complete,false);
+});
+test("collection system awards every completed threshold", () => {
+  const next=engine.advanceCollection({count:8,awards:1,totalCollected:18},13,{threshold:10});
+  assert.equal(next.count,1);
+  assert.equal(next.awards,3);
+  assert.equal(next.totalCollected,31);
+});
+test("pick bonus supports deterministic test selection", () => {
+  assert.deepEqual(engine.pickPrize(["small","medium","large"],()=>0.99),{index:2,prize:"large"});
+});
