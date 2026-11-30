@@ -139,7 +139,7 @@
     const finish=()=>{
       try {
         reelBox.classList.remove("is-spinning");
-        reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+(symbolArt[s]||"★")+"</span></div>").join("");
+        reelBox.innerHTML=result.grid[0].map((s,i)=>"<div class='reel-window reel-result' style='--reel-index:"+i+"'><span class='reel-cell'>"+symbolGlyph(s)+"</span></div>").join("");
         if(NativeWallet){
           if(!NativeWallet.commitSpin(betPence,result.payoutPence,state.activeGame.id)){
             state.balance=NativeWallet.getBalancePence()/100;renderBalance();
