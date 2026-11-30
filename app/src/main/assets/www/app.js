@@ -224,14 +224,15 @@
   function claimMysteryReward() {
     const active=state.mystery.active;
     if(!active||active.status!=="completed"||active.claimed||!MysteryEvents)return false;
-    if(!applyCreditDelta(active.rewardPence))return false;
+    const claimed=MysteryEvents.claimReward(active);
+    if(!claimed||!applyCreditDelta(claimed.rewardPence))return false;
     const previousHistory=state.mystery.history.slice();
-    state.mystery.active=MysteryEvents.claimReward(active);
-    state.mystery.history.unshift({eventId:active.eventId,status:"reward-claimed",rewardPence:active.rewardPence,at:new Date().toISOString()});
+    state.mystery.active=claimed;
+    state.mystery.history.unshift({eventId:active.eventId,status:"reward-claimed",rewardPence:claimed.rewardPence,at:new Date().toISOString()});
     state.mystery.history=state.mystery.history.slice(0,30);
     if(!saveMystery()){
       state.mystery.active=active;state.mystery.history=previousHistory;
-      applyCreditDelta(-active.rewardPence);return false;
+      applyCreditDelta(-claimed.rewardPence);return false;
     }
     return true;
   }
