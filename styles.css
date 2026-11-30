@@ -106,3 +106,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .roulette-pocket{z-index:1;text-shadow:0 1px 2px #000}
 .roulette-stage{max-width:100%;contain:layout paint}
 @media(max-width:360px){.roulette-stage{transform:scale(.9);margin-top:2px;margin-bottom:4px}.roulette-wheel{width:180px;height:180px}.roulette-pocket{transform:rotate(var(--pocket-angle)) translateY(-73px) rotate(calc(-1 * var(--pocket-angle)))}}
+
+/* Theme-specific slot cabinet backdrops */
+.reels.slot-theme-jungle{background:radial-gradient(ellipse at 50% 0%,#315b32,#101b16 78%)}
+.reels.slot-theme-ocean{background:radial-gradient(ellipse at 50% 0%,#165a72,#101a25 78%)}
+.reels.slot-theme-mythic{background:radial-gradient(ellipse at 50% 0%,#533b83,#171321 78%)}
+.reels.slot-theme-candy{background:radial-gradient(ellipse at 50% 0%,#853c70,#251322 78%)}
+.reels.slot-theme-cosmic{background:radial-gradient(ellipse at 50% 0%,#293d80,#101322 78%)}
+.reels.slot-theme-ancient{background:radial-gradient(ellipse at 50% 0%,#775026,#21180e 78%)}
+.reels.slot-theme-playful{background:radial-gradient(ellipse at 50% 0%,#80512b,#21170f 78%)}
+.reels.slot-theme-pirate{background:radial-gradient(ellipse at 50% 0%,#694324,#1d1712 78%)}
+.reels.slot-theme-fire{background:radial-gradient(ellipse at 50% 0%,#87321e,#20100d 78%)}
+.reels.slot-theme-neon{background:radial-gradient(ellipse at 50% 0%,#155b59,#101a1c 78%)}
+.reels.slot-theme-arcade{background:radial-gradient(ellipse at 50% 0%,#55511d,#1a1910 78%)}
+.reels.slot-theme-rainbow{background:radial-gradient(ellipse at 50% 0%,#633d79,#1b1420 78%)}
+.reels.slot-theme-haunted{background:radial-gradient(ellipse at 50% 0%,#45345f,#17121f 78%)}
+.reels.slot-theme-western{background:radial-gradient(ellipse at 50% 0%,#70502e,#1f1710 78%)}
+.reels.slot-theme-royal{background:radial-gradient(ellipse at 50% 0%,#65502b,#1c1710 78%)}
+.reels.slot-theme-ice{background:radial-gradient(ellipse at 50% 0%,#32617b,#111b24 78%)}
+.reels.slot-theme-enchanted{background:radial-gradient(ellipse at 50% 0%,#315d45,#111b17 78%)}
