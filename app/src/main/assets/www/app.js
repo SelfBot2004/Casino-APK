@@ -133,7 +133,7 @@
           state.balance=NativeWallet.getBalancePence()/100;
         } else state.balance=Math.round((state.balance-state.bet+win)*100)/100;
         $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?"You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
-        state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
+        state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});state.history=state.history.slice(0,100);
         try { if(Progression)Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin"); }
         catch(error){$("game-message").textContent+=" Round settled, but some records could not be saved.";}
       } catch(error) {
@@ -151,14 +151,15 @@
     info("The Vault", `<p>Virtual-credit balance: <strong>${money(state.balance)}</strong></p><p>Credits are simulated and have no cash value. These local test controls do not involve real payments.</p><div class="balance-actions"><button data-add="10">Add £10</button><button data-add="100">Add £100</button><button data-add="1000">Add £1,000</button><button data-reset="1">Reset balance</button></div>`);
     $("info-content").querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
       const delta = Math.round(Number(b.dataset.add) * 100);
-      if (NativeWallet) { if (!NativeWallet.adjustDemoCredits(delta)) return; state.balance = NativeWallet.getBalancePence() / 100; }
-      else state.balance = Math.round((state.balance + delta / 100) * 100) / 100;
-      save(); showVault();
+      if(!applyCreditDelta(delta)){alert("Wallet limit reached or credit adjustment failed.");return;}
+      showVault();
     });
     $("info-content").querySelector("[data-reset]").onclick = () => {
-      if (NativeWallet) { NativeWallet.resetDemoCredits(); state.balance = NativeWallet.getBalancePence() / 100; }
-      else state.balance = DEFAULT_BALANCE;
-      save(); showVault();
+      if(!confirm("Reset the virtual balance to £1,000? Your records will be kept."))return;
+      if(NativeWallet){if(!NativeWallet.resetDemoCredits()){alert("Wallet reset failed.");return;}state.balance=NativeWallet.getBalancePence()/100;}
+      else state.balance=DEFAULT_BALANCE;
+      state.roulettePrison=[];try{localStorage.removeItem("lv.roulette-prison");}catch(_){}
+      save();showVault();
     };
   }
   function showRecords() {
@@ -351,7 +352,7 @@
       }
       state.roulettePrison=settlement.imprisoned;
       try { localStorage.setItem("lv.roulette-prison",JSON.stringify(state.roulettePrison)); } catch (_) {}
-      state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
+      state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});state.history=state.history.slice(0,100);
       const wheel=$("roulette-wheel"),ball=$("roulette-ball"),pocketIndex=Roulette.WHEEL.indexOf(number);
       const reduced=preferences.reduceMotion||state.debug.reduceMotion;
       if(wheel&&!reduced){
