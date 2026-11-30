@@ -8,7 +8,8 @@ An offline-first, single-player Android casino-style simulator, initially target
 
 - Native Kotlin Android shell with a local WebView interface and Room-backed virtual-credit wallet.
 - 30-entry catalogue with 29 slot concepts and a separate European roulette hybrid. Catalogue entries are not all completed standalone games.
-- Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.\n- Phase 2 mobile controls: auto-spin batches, turbo spin, quick bet presets, staggered reel stops, win-tier effects and optional haptics.
+- Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.
+- Phase 2 mobile controls: auto-spin batches, turbo spin, quick bet presets, staggered reel stops, win-tier effects and optional haptics.
 - Animated European roulette wheel with 37 numbered pockets and a result-aligned moving ball.
 - Mystery Events with retryable virtual rewards and independent Bonus Lab previews.
 - European single-zero roulette with Standard, La Partage and En Prison settlement.
