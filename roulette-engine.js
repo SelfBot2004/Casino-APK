@@ -29,7 +29,7 @@
   }
   function validBet(bet) {
     const n = bet.amountPence;
-    if (!Number.isSafeInteger(n) || n <= 0) return false;
+    if (!Number.isSafeInteger(n) || n <= 0 || n > 10_000_000) return false;
     const v = bet.value;
     switch (bet.type) {
       case "straight": return Number.isInteger(v) && v >= 0 && v <= 36;
@@ -58,12 +58,14 @@
     }
   }
   const MULTIPLIERS = {straight:35,split:17,street:11,corner:8,"six-line":5,dozen:2,column:2,red:1,black:1,odd:1,even:1,low:1,high:1};
-  function settle(number, bets) {
+  function settle(number, bets, options = {}) {
     if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError("Roulette number must be 0–36");
     return bets.map(bet => {
       if (!validBet(bet)) throw new TypeError("Invalid roulette bet");
       const win = wins(number, bet);
-      const payoutPence = win ? bet.amountPence * (MULTIPLIERS[bet.type] + 1) : 0;
+      const evenMoney=["red","black","odd","even","low","high"].includes(bet.type);
+      const payoutPence = win ? (number===0 && options.rule==="la-partage" && evenMoney ? Math.floor(bet.amountPence/2) : bet.amountPence * (MULTIPLIERS[bet.type] + 1)) : 0;
+      if(!Number.isSafeInteger(payoutPence)) throw new RangeError("Roulette payout exceeds the safe wallet limit");
       return {...bet, win, payoutPence};
     });
   }
