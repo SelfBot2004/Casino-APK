@@ -8,7 +8,7 @@ An offline-first, single-player Android casino-style simulator, initially target
 
 - Native Kotlin Android shell with a local WebView interface and Room-backed virtual-credit wallet.
 - 30-entry catalogue with 29 slot concepts and a separate European roulette hybrid. Catalogue entries are not all completed standalone games.
-- Shared slot engine, theme-specific symbol sets and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.
+- Shared slot engine, theme-specific original SVG reel symbols and cabinet backdrops, moving reel strips and landing effects across all 29 slot entries.
 - Phase 2 mobile controls: auto-spin batches, turbo spin, quick bet presets, staggered reel stops, win-tier effects and optional haptics.
 - Animated European roulette wheel with 37 numbered pockets and a result-aligned moving ball.
 - Mystery Events with retryable virtual rewards and independent Bonus Lab previews.
@@ -46,4 +46,4 @@ The development roadmap and release gates are documented in [docs/ROADMAP.md](do
 
 ## Asset and feature status
 
-The reel and roulette motion is lightweight original CSS/DOM animation with theme-specific emoji symbol sets and CSS cabinet artwork, not bespoke frame-by-frame character animation for every slot. Bonus Lab systems are previews; individual bonus games, character animation scenes, unique slot backgrounds and full roulette presentation still need dedicated implementation. The asset/licence register is in [ASSET_CREDITS.md](ASSET_CREDITS.md).
+The reel and roulette motion is lightweight original CSS/DOM animation. Reel symbols are original inline SVG artwork with theme palettes, not emoji. This is an interim symbol-art pass, not bespoke illustrated sprites or frame-by-frame character animation. Individual five-reel games, unique bonus scenes, character animation and richer slot backgrounds remain outstanding. The asset/licence register is in [ASSET_CREDITS.md](ASSET_CREDITS.md).

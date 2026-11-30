@@ -77,24 +77,37 @@
 
   function updateBet() { $("bet-value").textContent = money(state.bet); }
   const symbols = ["A","K","Q","J","10","WILD"];
-  const symbolArt = {A:"💎",K:"👑",Q:"🏆",J:"⭐","10":"🍀",WILD:"🌟"};
   const paytable = {A:{2:2,3:8},K:{2:2,3:7},Q:{2:1.5,3:6},J:{2:1.5,3:5},"10":{2:1,3:4}};
   const SLOT_THEMES={"golden-goal":"jungle","bassline-bounty":"ocean","olympus-storm":"mythic","sugar-rush":"candy","cosmic-reels":"cosmic","pharaohs-fortune":"ancient","jungle-relics":"jungle","the-doghouse":"playful","treasure-tides":"ocean","pirates-plunder":"pirate","dragons-hoard":"fire","neon-vault":"neon","jewel-heist":"neon","mega-mayhem":"arcade","rainbow-riches":"rainbow","fortunes-wheel":"arcade","mystery-mansion":"haunted","gold-rush-express":"western","jackpot-kingdom":"royal","wild-west-wanted":"western","cosmic-collision":"cosmic","monster-mayhem":"arcade","temple-of-tides":"ocean","frozen-fortune":"ice","candy-factory":"candy","space-invaders":"arcade","wild-safari":"jungle","enchanted-forest":"enchanted","vault-breakers":"royal"};
   function slotTheme(id){return SLOT_THEMES[id]||"royal";}
-  const THEME_SYMBOLS={
-    jungle:["⚽","🦍","🌴","🍌","🏆","🌟"],ocean:["🐟","🦈","🐚","🪸","⚓","💎"],
-    mythic:["⚡","🏛️","🪽","🔱","👑","🌩️"],candy:["🍭","🍬","🍩","🧁","🍒","✨"],
-    cosmic:["🪐","🚀","🌙","☄️","👽","🌌"],ancient:["𓂀","🏺","🐈","🦂","👑","💠"],
-    playful:["🐶","🦴","🎾","🐾","🏠","⭐"],pirate:["🏴‍☠️","🦜","⚓","💰","🗺️","💎"],
-    fire:["🐉","🔥","🥚","🗡️","💰","✨"],neon:["💿","🎧","🔊","💚","⚡","🌈"],
-    arcade:["👾","🕹️","🚀","💥","🏆","⭐"],rainbow:["🌈","🦄","🍬","🌸","💎","✨"],
-    haunted:["🎃","👻","🕸️","🦇","🗝️","🌙"],western:["🤠","🐎","🌵","⭐","🪙","🔫"],
-    royal:["👑","🏰","💍","🦁","🏆","✨"],ice:["❄️","🐧","🧊","🦭","💎","🌨️"],
-    enchanted:["🧚","🍄","🌿","🦋","🔮","✨"]
+  // Original inline vector symbol artwork: no emoji or platform-dependent glyphs on reels.
+  const SYMBOL_PALETTES={
+    jungle:["#f4d06f","#b56b2a","#173f35"],ocean:["#8ce7ef","#267da5","#102f50"],
+    mythic:["#f7d77c","#a66bdb","#38215d"],candy:["#ffb5d5","#d84e9b","#54204d"],
+    cosmic:["#a9c7ff","#6958d8","#211d58"],ancient:["#f5cf7a","#b87838","#4d2b19"],
+    playful:["#f6d28b","#c8753d","#52331f"],pirate:["#e5bd72","#9e5730","#39251c"],
+    fire:["#ffc16b","#d94d2f","#4a171c"],neon:["#7cf6e6","#5b66e8","#171b4b"],
+    arcade:["#ffe27c","#ed5c87","#321c50"],rainbow:["#ffd0ee","#8a65d8","#302252"],
+    haunted:["#c6b5f4","#7950a5","#211c39"],western:["#f2c57b","#a85e37","#43291e"],
+    royal:["#f4d27d","#b77b39","#33213f"],ice:["#d6f6ff","#6ca8d5","#1b355a"],
+    enchanted:["#c9ef9d","#5b9b78","#1f3d39"]
   };
   function symbolGlyph(symbol){
-    const theme=slotTheme(state.activeGame?.id),set=THEME_SYMBOLS[theme]||THEME_SYMBOLS.royal;
-    return set[symbols.indexOf(symbol)]||symbolArt[symbol]||"★";
+    const theme=slotTheme(state.activeGame?.id),colors=SYMBOL_PALETTES[theme]||SYMBOL_PALETTES.royal;
+    const [light,deep,shadow]=colors;
+    const common='xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="'+symbol+'"';
+    const shell='<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient><filter id="s"><feGaussianBlur stdDeviation="2"/></filter></defs>';
+    let art="";
+    switch(symbol){
+      case "A": art='<path d="M50 5 91 39 72 91 28 91 9 39Z" fill="url(#g)" stroke="'+light+'" stroke-width="4"/><path d="M50 5 50 91 9 39ZM50 5 91 39 50 91Z" fill="#fff" opacity=".22"/><path d="M28 39h44" stroke="#fff" stroke-width="3" opacity=".7"/>';break;
+      case "K": art='<path d="M12 34 30 47 50 18 70 47 88 34 79 83H21Z" fill="url(#g)" stroke="'+light+'" stroke-width="4"/><path d="M20 88h60" stroke="'+light+'" stroke-width="7" stroke-linecap="round"/><circle cx="12" cy="29" r="7" fill="'+light+'"/><circle cx="50" cy="12" r="7" fill="'+light+'"/><circle cx="88" cy="29" r="7" fill="'+light+'"/>';break;
+      case "Q": art='<path d="M19 24h62l-6 48H25Z" fill="url(#g)" stroke="'+light+'" stroke-width="4"/><path d="M27 72h46l9 12H18Z" fill="'+deep+'" stroke="'+light+'" stroke-width="3"/><path d="M34 38h32M39 49h22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/>';break;
+      case "J": art='<path d="M50 5 61 35 94 36 68 56 78 89 50 69 22 89 32 56 6 36 39 35Z" fill="url(#g)" stroke="'+light+'" stroke-width="4"/><circle cx="50" cy="50" r="8" fill="#fff" opacity=".65"/>';break;
+      case "10": art='<path d="M50 12c-15-20-43-2-32 18 7 12 24 26 32 42 8-16 25-30 32-42C93 10 65-8 50 12Z" fill="url(#g)" stroke="'+light+'" stroke-width="4"/><path d="M50 72v17M42 82h16" stroke="'+light+'" stroke-width="5" stroke-linecap="round"/>';break;
+      case "WILD": art='<path d="M50 4 60 30 88 14 76 42 99 50 76 60 88 88 60 76 50 99 40 76 12 88 24 60 1 50 24 40 12 12 40 24Z" fill="url(#g)" stroke="'+light+'" stroke-width="3"/><circle cx="50" cy="50" r="19" fill="'+shadow+'" stroke="'+light+'" stroke-width="4"/><path d="m50 32 5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" fill="'+light+'"/>';break;
+      default: art='<circle cx="50" cy="50" r="34" fill="url(#g)" stroke="'+light+'" stroke-width="4"/>';
+    }
+    return '<svg '+common+'>'+shell+'<circle cx="50" cy="50" r="47" fill="'+shadow+'" opacity=".28"/>'+art+'</svg>';
   }
   let spinInProgress=false, autoSpinsRemaining=0, autoSpinTimer=null, autoSpinBatch=10;
   function stopAutoSpin(message) {
