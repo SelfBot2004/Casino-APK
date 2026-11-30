@@ -55,7 +55,7 @@
       for(let y=rows-1;y>=0;y--) if(!removed.has(x+":"+y)) survivors.push(grid[y][x]);
       let y=rows-1;
       for(const symbol of survivors) result[y--][x]=symbol;
-      while(y>=0) result[y--][x]=refill(x,y);
+      while(y>=0) { result[y][x]=refill(x,y); y--; }
     }
     return result;
   }
@@ -75,9 +75,10 @@
   }
   function advanceCollection(state, collected, rules = {}) {
     const threshold=rules.threshold || 10;
-    const total=(state.count || 0)+Math.max(0,Math.floor(collected));
+    const amount=Number.isFinite(collected) ? Math.max(0,Math.floor(collected)) : 0;
+    const total=(state.count || 0)+amount;
     const awards=Math.floor(total/threshold);
-    return {count:total%threshold,awards:(state.awards || 0)+awards,totalCollected:(state.totalCollected || 0)+Math.max(0,Math.floor(collected))};
+    return {count:total%threshold,awards:(state.awards || 0)+awards,totalCollected:(state.totalCollected || 0)+amount};
   }
   root.LuckyVaultEngine = { roundPence, evaluateLine, evaluateLines, makeGrid, spin, advanceFreeSpins,
     applyMultiplier, dropSymbols, advanceHoldAndWin, pickPrize, advanceCollection };
