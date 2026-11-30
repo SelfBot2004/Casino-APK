@@ -62,9 +62,10 @@
     if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError("Roulette number must be 0–36");
     return bets.map(bet => {
       if (!validBet(bet)) throw new TypeError("Invalid roulette bet");
-      const win = wins(number, bet);
       const evenMoney=["red","black","odd","even","low","high"].includes(bet.type);
-      const payoutPence = win ? (number===0 && options.rule==="la-partage" && evenMoney ? Math.floor(bet.amountPence/2) : bet.amountPence * (MULTIPLIERS[bet.type] + 1)) : 0;
+      const partage=number===0 && options.rule==="la-partage" && evenMoney;
+      const win = wins(number, bet) || partage;
+      const payoutPence = partage ? Math.floor(bet.amountPence/2) : win ? bet.amountPence * (MULTIPLIERS[bet.type] + 1) : 0;
       if(!Number.isSafeInteger(payoutPence)) throw new RangeError("Roulette payout exceeds the safe wallet limit");
       return {...bet, win, payoutPence};
     });
