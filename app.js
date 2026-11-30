@@ -186,8 +186,8 @@
   state.debug.reduceMotion = !!state.debug.reduceMotion;
   function applyDebugMotion() { document.documentElement.style.setProperty("--debug-motion-speed",String(state.debug.animationSpeed)); document.body.classList.toggle("debug-reduced-motion",state.debug.reduceMotion); }
   applyDebugMotion();
-  function saveMystery() { localStorage.setItem("lv.mystery",JSON.stringify(state.mystery)); }
-  function saveDebug() { localStorage.setItem("lv.debug",JSON.stringify(state.debug)); }
+  function saveMystery() { try { localStorage.setItem("lv.mystery",JSON.stringify(state.mystery)); } catch (_) {} }
+  function saveDebug() { try { localStorage.setItem("lv.debug",JSON.stringify(state.debug)); } catch (_) {} }
   function logDebug(action,details={}) {
     state.debug.log=DebugTools.appendLog(state.debug.log,{action,details,at:new Date().toISOString()});
     saveDebug();
