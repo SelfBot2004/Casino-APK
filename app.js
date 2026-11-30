@@ -8,6 +8,10 @@
   const MysteryEvents = window.LuckyVaultMysteryEvents;
   const BonusLab = window.LuckyVaultBonusLab;
   const DebugTools = window.LuckyVaultDebugTools;
+  const Progression = window.LuckyVaultProgression;
+  const Settings = window.LuckyVaultSettings;
+  const Audio = window.LuckyVaultAudio;
+  const preferences = Settings ? Settings.load(localStorage) : {};
   const DEBUG_BUILD = NativeWallet ? NativeWallet.isDebugBuild() : true;
   const DEFAULT_BALANCE = 1000;
   const readNumber = (key, fallback) => {
@@ -84,7 +88,7 @@
     $("reels").innerHTML = result.grid[0].map(s => `<div>${symbolArt[s] || "★"}</div>`).join("");
     $("game-message").textContent = (forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.");
     state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
-    save();processMysteryRound("slot",win>0);
+    save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");
   }
   function info(title, html) {
     $("info-title").textContent = title;
@@ -106,8 +110,17 @@
     };
   }
   function showRecords() {
-    const rows = state.history.slice(0,20).map(h => `<p><strong>${h.game}</strong><br>Bet ${money(h.bet)} · Return ${money(h.win)}</p>`).join("");
-    info("Game Records", rows || "No spins recorded yet. Your recent results will appear here.");
+    const report=Progression.evaluate(state.history,localStorage), s=report.stats;
+    const rows=state.history.slice(0,20).map(h=>"<article class='record-row'><strong>"+h.game+"</strong><span>Bet "+money(h.bet)+" · Return "+money(h.win)+"</span><small>"+new Date(h.time).toLocaleString()+"</small></article>").join("");
+    const achievements=report.achievements.map(x=>"<article class='achievement "+(x.claimed?"is-claimed":"")+"'><strong>"+x.name+"</strong><span>"+x.description+"</span><small>"+(x.claimed?"Claimed":"Unlocked · "+money(x.rewardPence/100))+"</small>"+(x.claimed?"":"<button data-achievement='"+x.id+"'>Claim reward</button>")+"</article>").join("");
+    info("Game Records","<section class='stats-grid'><div><strong>"+s.rounds+"</strong><small>Rounds</small></div><div><strong>"+s.wins+"</strong><small>Winning rounds</small></div><div><strong>"+money(s.wageredPence/100)+"</strong><small>Total wagered</small></div><div><strong>"+money(s.returnedPence/100)+"</strong><small>Total returned</small></div><div><strong>"+money(s.bestWinPence/100)+"</strong><small>Best return</small></div><div><strong>"+s.uniqueGames+"</strong><small>Games tried</small></div></section><h3>Achievements</h3>"+(achievements||"<p>Play a few rounds to unlock achievements.</p>")+"<h3>Recent rounds</h3>"+(rows||"<p>No rounds recorded yet.</p>"));
+    $("info-content").querySelectorAll("[data-achievement]").forEach(b=>b.onclick=()=>{const prize=Progression.claimAchievement(b.dataset.achievement,localStorage);if(prize&&applyCreditDelta(prize.rewardPence)){Audio&&Audio.play("win");showRecords();}else alert("Could not claim this reward.");});
+  }
+  function showDailyReward() {
+    const status=Progression.dailyStatus(localStorage);
+    info("Daily Vault","<section class='daily-reward'><strong>"+(status.canClaim?"Your daily virtual-credit bonus is ready":"Today's bonus has already been claimed")+"</strong><p>Rewards start at £10.00 and increase by £2.50 for each consecutive day, up to £25.00.</p><p>Current streak: "+status.streak+" day(s)</p><button class='primary' id='daily-claim' "+(status.canClaim?"":"disabled")+">"+(status.canClaim?"CLAIM DAILY BONUS":"CLAIMED TODAY")+"</button></section><p>Daily bonuses are local simulated credits and have no cash value.</p>");
+    const claim=$("daily-claim");
+    if(claim) claim.onclick=()=>{const reward=Progression.claimDaily(localStorage);if(!reward)return;if(!applyCreditDelta(reward.rewardPence)){alert("Wallet limit reached; bonus was not added.");return;}Audio&&Audio.play("win");showDailyReward();};
   }
   state.debug.animationSpeed = state.debug.animationSpeed || 1;
   state.debug.reduceMotion = !!state.debug.reduceMotion;
@@ -198,8 +211,17 @@
     if(logoTapCount>=7){logoTapCount=0;openBackroom();}
     else logoTapTimer=setTimeout(()=>logoTapCount=0,1800);
   });
+  function applyPreferences() {
+    if(Settings) Settings.apply(preferences,document);
+    if(Audio) Audio.setEnabled(!!preferences.sound);
+  }
   function showSettings() {
-    info("Settings", "Lucky Vault is designed to run offline. Sound, graphics, accessibility and performance controls will be added in later development phases.");
+    const labels={sound:"Sound effects",reduceMotion:"Reduce motion",highContrast:"High contrast",largeText:"Larger text",compactCards:"Compact game cards"};
+    const help={sound:"Short optional interface tones",reduceMotion:"Disable non-essential movement",highContrast:"Increase text and control contrast",largeText:"Make labels easier to read",compactCards:"Fit more games on screen"};
+    const rows=Object.keys(labels).map(key=>"<label class='setting-row'><span><strong>"+labels[key]+"</strong><small>"+help[key]+"</small></span><input type='checkbox' data-setting='"+key+"' "+(preferences[key]?"checked":"")+"></label>").join("");
+    info("Settings","<p>Personalise the offline interface. Changes are saved on this device.</p><div class='settings-list'>"+rows+"</div><button class='secondary' id='settings-reset'>Reset preferences</button>");
+    $("info-content").querySelectorAll("[data-setting]").forEach(input=>input.onchange=()=>{preferences[input.dataset.setting]=input.checked;Settings.save(preferences,localStorage);applyPreferences();if(input.dataset.setting==="sound"&&input.checked&&Audio)Audio.play("tap");});
+    $("settings-reset").onclick=()=>{Object.assign(preferences,Settings.DEFAULTS);Settings.save(preferences,localStorage);applyPreferences();showSettings();};
   }
   function showRoulette() {
     const tables = RouletteTables.length ? RouletteTables : [{name:"Grand Table",dealer:"Victoria",description:"European roulette",greeting:"Place your virtual bets."}];
@@ -240,7 +262,7 @@
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     save();
     $("roulette-result").textContent = `${forcedRoulette?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
-    processMysteryRound("roulette",result.win);
+    processMysteryRound("roulette",result.win);if(Audio)Audio.play(result.win?"win":"spin");
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
   $("close-game").onclick = () => $("game-dialog").close();
@@ -248,7 +270,7 @@
   $("spin").onclick = spin;
   $("bet-down").onclick = () => { state.bet=Math.max(.1,Math.round((state.bet-.5)*100)/100);updateBet(); };
   $("bet-up").onclick = () => { state.bet=Math.min(100,Math.round((state.bet+.5)*100)/100);updateBet(); };
-  document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings,mystery:showMysteryEvents,bonus:showBonusLab}[b.dataset.panel]||showSettings)()));
+  document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>({vault:showVault,records:showRecords,settings:showSettings,mystery:showMysteryEvents,bonus:showBonusLab,daily:showDailyReward}[b.dataset.panel]||showSettings)()));
   document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x===b));
     if(b.dataset.nav==="vault")showVault();
@@ -256,5 +278,6 @@
     else if(b.dataset.nav==="roulette")showRoulette();
     else window.scrollTo({top:0,behavior:"smooth"});
   }));
+  applyPreferences();
   renderBalance();renderGames();updateBet();
 })();
