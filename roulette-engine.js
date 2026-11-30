@@ -70,7 +70,8 @@
     });
   }
   function spin(rng = Math.random) {
-    const index = Math.floor(rng() * WHEEL.length);
+    const sample=Number(rng());
+    const index = Math.floor((Number.isFinite(sample)?Math.min(0.999999999,Math.max(0,sample)):0) * WHEEL.length);
     return WHEEL[Math.max(0,Math.min(WHEEL.length-1,index))];
   }
   root.LuckyVaultRoulette = {RED,WHEEL,colour,validBet,wins,settle,spin};
