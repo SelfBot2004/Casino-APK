@@ -42,4 +42,8 @@ test("roulette straight-up and even-money bets settle correctly", () => {
 test("roulette rejects invalid numbers and malformed bets", () => {
   assert.throws(()=>roulette.settle(37,[]),RangeError);
   assert.throws(()=>roulette.settle(0,[{type:"straight",value:99,amountPence:100}]),TypeError);
+  assert.equal(roulette.validBet({type:"split",value:[1,20],amountPence:100}),false);
+  assert.equal(roulette.validBet({type:"split",value:[1,2],amountPence:100}),true);
+  assert.equal(roulette.validBet({type:"street",value:[1,2,4],amountPence:100}),false);
+  assert.equal(roulette.validBet({type:"corner",value:[1,2,4,5],amountPence:100}),true);
 });
