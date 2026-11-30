@@ -60,10 +60,10 @@ jobs:
             test "$size" -le 52428800
             sha256sum "$apk"
           done
-      - name: Upload APK
+      - name: Upload debug and unsigned release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: lucky-vault-debug-apk
+          name: lucky-vault-apks
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
