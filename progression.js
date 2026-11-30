@@ -26,7 +26,7 @@
   }
   function recordRound(game, bet, win, store) {
     const state=read(store), games=Array.isArray(state.games)?state.games:[];
-    const betPence=Math.max(0,Math.round(Number(bet)*100)), winPence=Math.max(0,Math.round(Number(win)*100));
+    const betValue=Number(bet), winValue=Number(win);\n    if(!game || typeof game!=="string" || !Number.isFinite(betValue) || betValue<=0 || !Number.isFinite(winValue) || winValue<0) throw new RangeError("Invalid progression round");\n    const betPence=Math.round(betValue*100), winPence=Math.round(winValue*100);\n    if(!Number.isSafeInteger(betPence)||!Number.isSafeInteger(winPence)) throw new RangeError("Progression values exceed the safe integer limit");
     const totals={rounds:Math.max(0,Number(state.rounds)||0)+1,wins:Math.max(0,Number(state.wins)||0)+(winPence>0?1:0),wageredPence:Math.max(0,Number(state.wageredPence)||0)+betPence,returnedPence:Math.max(0,Number(state.returnedPence)||0)+winPence,bestWinPence:Math.max(Number(state.bestWinPence)||0,winPence)};
     if(game&&!games.includes(String(game)))games.push(String(game)); totals.uniqueGames=games.length;
     store.setItem(KEY,JSON.stringify({...state,...totals,games})); return totals;
@@ -48,7 +48,7 @@
   function localDay(date) { return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10); }
   function dailyStatus(store, now=new Date()) {
     const state=read(store), day=localDay(now);
-    return {canClaim:state.lastDaily!==day,lastClaim:state.lastDaily||null,streak:Number.isInteger(state.streak)?state.streak:0,day};
+    return {canClaim:state.lastDaily!==day,lastClaim:state.lastDaily||null,streak:Number.isInteger(state.streak)?Math.max(0,Math.min(7,state.streak)):0,day};
   }
   function claimDaily(store, now=new Date()) {
     const status=dailyStatus(store,now);
