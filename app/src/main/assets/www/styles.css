@@ -155,3 +155,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .reels{contain:layout paint}
 .reels.is-spinning .reel-strip{backface-visibility:hidden}
 .reels.is-spinning .reel-strip .reel-cell{animation:none!important;transform:none!important;filter:none!important;will-change:auto}
+
+/* Vector reel artwork: consistent authored symbols on every Android font stack. */
+.reels .reel-cell{display:grid;place-items:center;line-height:0}
+.reels .reel-cell svg{display:block;width:min(76%,76px);height:min(76%,76px);overflow:visible;filter:drop-shadow(0 4px 5px #0009)}
+.reels .reel-result svg{width:min(82%,82px);height:min(82%,82px)}
+.reels .reel-window{overflow:hidden;position:relative}
+.reels .reel-window:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#fff1,transparent 22%,transparent 78%,#0003)}
