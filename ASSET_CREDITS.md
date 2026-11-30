@@ -18,4 +18,4 @@ Free access or free download does not automatically grant redistribution rights.
 
 ## Original Lucky Vault interface assets
 
-The current interface artwork is authored in CSS/HTML and uses text/emoji symbols. The launcher icon is an original Android vector drawing; optional UI tones are generated locally at runtime with Web Audio. No third-party art, music, or sound files are included. The asset mirror check in CI ensures the offline Android bundle matches the root web prototype. Any future external packs must be recorded above before being bundled.
+The current interface artwork is authored in CSS/HTML. Reel symbols use original inline SVG shapes and gradients authored in the project; lobby cards still use catalogue glyphs. The SVG reel artwork is a temporary original vector set, not licensed third-party art. The launcher icon is an original Android vector drawing; optional UI tones are generated locally at runtime with Web Audio. No third-party art, music, or sound files are included. The asset mirror check in CI ensures the offline Android bundle matches the root web prototype. Any future external packs must be recorded above before being bundled.
