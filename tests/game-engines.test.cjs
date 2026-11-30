@@ -317,3 +317,29 @@ test("Android Phase 2 branded launcher icon, splash and system bar themes exist"
   assert.match(splash,/ic_lucky_vault/);
   assert.match(icon,/<vector/);
 });
+
+test("Phase 2 slot controls include capped auto-spin, stop-on-background and bet presets",()=>{
+  const app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("index.html","utf8");
+  assert.match(html,/id="auto-spin"/);
+  assert.match(html,/id="auto-count"/);
+  assert.match(html,/data-bet="0\.1"/);
+  assert.match(app,/autoSpinsRemaining=autoSpinBatch/);
+  assert.match(app,/autoSpinBatch=Number\(e\.target\.value\)/);
+  assert.match(app,/document\.hidden\)stopAutoSpin/);
+  assert.match(app,/if\(state\.balance<state\.bet\)\{stopAutoSpin/);
+});
+test("Phase 2 refined reels stagger stop, support turbo and respect reduced motion",()=>{
+  const app=fs.readFileSync("app.js","utf8"),styles=fs.readFileSync("styles.css","utf8");
+  assert.match(app,/reel-stopped/);
+  assert.match(app,/turbo\?620:1420/);
+  assert.match(app,/preferences\.reduceMotion\|\|state\.debug\.reduceMotion/);
+  assert.match(styles,/@keyframes reelStopSettle/);
+  assert.match(styles,/@keyframes jackpotFlash/);
+});
+test("Phase 2 settings persist turbo spin and optional win haptics",()=>{
+  const settings=fs.readFileSync("settings.js","utf8"),app=fs.readFileSync("app.js","utf8");
+  assert.match(settings,/haptics:false,turboSpin:false/);
+  assert.match(app,/haptics:"Win haptics"/);
+  assert.match(app,/turboSpin:"Turbo spin"/);
+  assert.match(app,/navigator\.vibrate/);
+});
