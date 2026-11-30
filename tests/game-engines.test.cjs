@@ -235,7 +235,7 @@ test("app guards En Prison rule changes and always unlocks failed spins",()=>{
   assert.match(app,/if\(state\.roulettePrison\.length\)\{e\.target\.value="en-prison";return;\}/);
   assert.match(app,/The wallet could not commit this round[\s\S]*?unlock\(\);return;/);
   assert.match(app,/finally/);
-  assert.match(app,/unlock\\(\\);/);
+  assert.ok(app.includes("finally {unlock();}"));
 });
 
 test("daily reward streak data is clamped before calculating a reward",()=>{
