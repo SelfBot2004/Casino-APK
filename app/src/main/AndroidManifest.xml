@@ -5,7 +5,7 @@
         android:fullBackupContent="false"
         android:label="Lucky Vault"
         android:icon="@drawable/ic_lucky_vault"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/Theme.LuckyVault.Splash"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
