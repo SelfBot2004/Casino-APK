@@ -174,7 +174,7 @@
       if(!confirm("Reset the virtual balance to £1,000? Your records will be kept."))return;
       if(NativeWallet){if(!NativeWallet.resetDemoCredits()){alert("Wallet reset failed.");return;}state.balance=NativeWallet.getBalancePence()/100;}
       else state.balance=DEFAULT_BALANCE;
-      state.roulettePrison=[];try{localStorage.removeItem("lv.roulette-prison");}catch(_){}
+      state.roulettePrison=[];state.rouletteRule="standard";try{localStorage.removeItem("lv.roulette-prison");}catch(_){}
       save();showVault();
     };
   }
