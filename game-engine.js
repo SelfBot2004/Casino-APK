@@ -4,7 +4,8 @@
   function evaluateLine(grid, line, paytable, wild = "WILD") {
     const symbols = line.map(([x,y]) => grid[y][x]);
     const first = symbols.find(s => s !== wild);
-    const target = first || symbols[0];
+    let target = first || symbols[0];
+    if (first === undefined) target = Object.keys(paytable).sort((a,b)=>(paytable[b]?.[symbols.length]||0)-(paytable[a]?.[symbols.length]||0))[0] || wild;
     let count = 0;
     for (const symbol of symbols) {
       if (symbol === target || symbol === wild) count++;
@@ -18,14 +19,14 @@
       .filter(result => result.multiplier > 0);
   }
   function makeGrid(config, rng = Math.random) {
-    const rows = config.rows || 3, columns = config.columns || 5;
-    const symbols = config.symbols || ["A","K","Q","J","10","WILD"];
-    return Array.from({length: rows}, () =>
-      Array.from({length: columns}, () => symbols[Math.floor(rng() * symbols.length)]));
+    const rows=config.rows||3, columns=config.columns||5, symbols=config.symbols||["A","K","Q","J","10","WILD"];
+    if(!Number.isInteger(rows)||!Number.isInteger(columns)||rows<1||columns<1||rows>10||columns>10||!Array.isArray(symbols)||symbols.length<1) throw new RangeError("Invalid slot grid configuration");
+    return Array.from({length:rows},()=>Array.from({length:columns},()=>symbols[Math.min(symbols.length-1,Math.max(0,Math.floor(Math.min(0.999999999,Math.max(0,Number(rng())||0))*symbols.length)))]));
   }
   function spin(config, betPence, rng = Math.random) {
-    const bet = roundPence(betPence);
-    if (bet <= 0) throw new RangeError("Bet must be positive");
+    const rawBet=Number(betPence);
+    if (!Number.isSafeInteger(rawBet) || rawBet <= 0 || rawBet > 10_000_000) throw new RangeError("Bet must be a positive safe integer within the wallet limit");
+    const bet = roundPence(rawBet);
     const grid = makeGrid(config, rng);
     const wins = evaluateLines(grid, config.paylines || [], config.paytable || {}, config.wildSymbol || "WILD");
     const totalMultiplier = wins.reduce((sum, win) => sum + win.multiplier, 0);
