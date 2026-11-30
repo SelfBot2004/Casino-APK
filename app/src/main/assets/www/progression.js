@@ -24,8 +24,15 @@
       uniqueGames:new Set(rows.map(x=>String(x.game||""))).size
     };
   }
+  function recordRound(game, bet, win, store) {
+    const state=read(store), games=Array.isArray(state.games)?state.games:[];
+    const betPence=Math.max(0,Math.round(Number(bet)*100)), winPence=Math.max(0,Math.round(Number(win)*100));
+    const totals={rounds:Math.max(0,Number(state.rounds)||0)+1,wins:Math.max(0,Number(state.wins)||0)+(winPence>0?1:0),wageredPence:Math.max(0,Number(state.wageredPence)||0)+betPence,returnedPence:Math.max(0,Number(state.returnedPence)||0)+winPence,bestWinPence:Math.max(Number(state.bestWinPence)||0,winPence)};
+    if(game&&!games.includes(String(game)))games.push(String(game)); totals.uniqueGames=games.length;
+    store.setItem(KEY,JSON.stringify({...state,...totals,games})); return totals;
+  }
   function evaluate(history, store) {
-    const state=read(store), totals=stats(history), claimed=Array.isArray(state.achievements)?state.achievements:[];
+    const state=read(store), recent=stats(history), totals=Number.isFinite(state.rounds)?{rounds:state.rounds,wins:state.wins||0,wageredPence:state.wageredPence||0,returnedPence:state.returnedPence||0,bestWinPence:state.bestWinPence||0,uniqueGames:Array.isArray(state.games)?state.games.length:recent.uniqueGames}:recent, claimed=Array.isArray(state.achievements)?state.achievements:[];
     const unlocked=ACHIEVEMENTS.filter(a=>a.test(totals));
     const newly=unlocked.filter(a=>!claimed.includes(a.id));
     return {stats:totals,achievements:unlocked.map(a=>({...a,claimed:claimed.includes(a.id)})),newlyUnlocked:newly};
@@ -37,19 +44,20 @@
     store.setItem(KEY,JSON.stringify(next));
     return ACHIEVEMENTS.find(a=>a.id===id);
   }
+  function localDay(date) { return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10); }
   function dailyStatus(store, now=new Date()) {
-    const state=read(store), day=now.toISOString().slice(0,10);
+    const state=read(store), day=localDay(now);
     return {canClaim:state.lastDaily!==day,lastClaim:state.lastDaily||null,streak:Number.isInteger(state.streak)?state.streak:0,day};
   }
   function claimDaily(store, now=new Date()) {
     const status=dailyStatus(store,now);
     if(!status.canClaim) return null;
-    const state=read(store), previous=new Date(now.getTime()-86400000).toISOString().slice(0,10);
+    const state=read(store), previousDate=new Date(now); previousDate.setDate(previousDate.getDate()-1); const previous=localDay(previousDate);
     const streak=state.lastDaily===previous?Math.min(7,(Number(state.streak)||0)+1):1;
     const rewardPence=1000+(streak-1)*250;
     store.setItem(KEY,JSON.stringify({...state,lastDaily:status.day,streak}));
     return {rewardPence,streak,day:status.day};
   }
-  root.LuckyVaultProgression={ACHIEVEMENTS,stats,evaluate,claimAchievement,dailyStatus,claimDaily};
+  root.LuckyVaultProgression={ACHIEVEMENTS,stats,recordRound,evaluate,claimAchievement,dailyStatus,claimDaily};
   if(typeof module!=="undefined"&&module.exports) module.exports=root.LuckyVaultProgression;
 })(typeof window!=="undefined"?window:globalThis);
