@@ -77,7 +77,6 @@
 
   function updateBet() { $("bet-value").textContent = money(state.bet); }
   const symbols = ["A","K","Q","J","10","WILD"];
-  const symbolArt = {A:"💎",K:"👑",Q:"🏆",J:"⭐","10":"🍀",WILD:"🌟"};
   const paytable = {A:{2:2,3:8},K:{2:2,3:7},Q:{2:1.5,3:6},J:{2:1.5,3:5},"10":{2:1,3:4}};
   const SLOT_THEMES={"golden-goal":"jungle","bassline-bounty":"ocean","olympus-storm":"mythic","sugar-rush":"candy","cosmic-reels":"cosmic","pharaohs-fortune":"ancient","jungle-relics":"jungle","the-doghouse":"playful","treasure-tides":"ocean","pirates-plunder":"pirate","dragons-hoard":"fire","neon-vault":"neon","jewel-heist":"neon","mega-mayhem":"arcade","rainbow-riches":"rainbow","fortunes-wheel":"arcade","mystery-mansion":"haunted","gold-rush-express":"western","jackpot-kingdom":"royal","wild-west-wanted":"western","cosmic-collision":"cosmic","monster-mayhem":"arcade","temple-of-tides":"ocean","frozen-fortune":"ice","candy-factory":"candy","space-invaders":"arcade","wild-safari":"jungle","enchanted-forest":"enchanted","vault-breakers":"royal"};
   function slotTheme(id){return SLOT_THEMES[id]||"royal";}
