@@ -32,6 +32,8 @@
     activeGame: GAMES[0],
     rouletteTable: RouletteTables[0]?.name || "Grand Table",
     rouletteBet: {type:"straight",value:7},
+    rouletteRule: "standard",
+    roulettePrison: readObject("lv.roulette-prison", []),
     mystery: readObject("lv.mystery", {active:null,history:[]}),
     debug: readObject("lv.debug", {nextSlot:null,nextRoulette:null,log:[]})
   };
@@ -229,7 +231,9 @@
     const activeTable = tables.find(t=>t.name===state.rouletteTable) || tables[0];
     const red = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
     const numberButtons = Array.from({length:37},(_,n)=>`<button class="secondary" data-rnumber="${n}" style="min-width:32px;background:${n===0?"#26764a":red.has(n)?"#922f36":"#25252d"}">${n}</button>`).join("");
-    info("Roulette Room", `<p>European single-zero roulette · Virtual credits only.</p><label for="roulette-table">TABLE</label><select id="roulette-table">${tables.map(t=>`<option value="${t.name}" ${t.name===state.rouletteTable?"selected":""}>${t.name}</option>`).join("")}</select><p id="roulette-dealer"><strong>${activeTable.dealer}</strong> · ${activeTable.description}<br>${activeTable.greeting}</p><p>Choose a number or an outside bet. Bet size: <strong>${money(state.bet)}</strong>.</p><div class="balance-actions"><button data-rtype="red">Red</button><button data-rtype="black">Black</button><button data-rtype="odd">Odd</button><button data-rtype="even">Even</button><button data-rtype="low">1–18</button><button data-rtype="high">19–36</button></div><div class="roulette-number-grid" style="display:flex;flex-wrap:wrap;gap:5px;margin:12px 0">${numberButtons}</div><p id="roulette-selection">Selected: ${state.rouletteBet.type} ${state.rouletteBet.value ?? ""}</p><button class="primary" id="roulette-spin">SPIN WHEEL</button><p id="roulette-result" aria-live="polite"></p>`);
+    info("Roulette Room", `<p>European single-zero roulette · Virtual credits only.</p><label for="roulette-table">TABLE</label><select id="roulette-table">${tables.map(t=>`<option value="${t.name}" ${t.name===state.rouletteTable?"selected":""}>${t.name}</option>`).join("")}</select><p id="roulette-dealer"><strong>${activeTable.dealer}</strong> · ${activeTable.description}<br>${activeTable.greeting}</p><p>Choose a number or an outside bet. Bet size: <strong>${money(state.bet)}</strong>.</p><label for="roulette-rule">TABLE RULES</label><select id="roulette-rule"><option value="standard">Standard European</option><option value="la-partage">French · La Partage</option><option value="en-prison">French · En Prison</option></select><div class="balance-actions"><button data-rtype="red">Red</button><button data-rtype="black">Black</button><button data-rtype="odd">Odd</button><button data-rtype="even">Even</button><button data-rtype="low">1–18</button><button data-rtype="high">19–36</button></div><div class="roulette-number-grid" style="display:flex;flex-wrap:wrap;gap:5px;margin:12px 0">${numberButtons}</div><p id="roulette-selection">Selected: ${state.rouletteBet.type} ${state.rouletteBet.value ?? ""}</p><button class="primary" id="roulette-spin">SPIN WHEEL</button><p id="roulette-result" aria-live="polite"></p>`);
+    $("roulette-rule").value=state.rouletteRule;
+    $("roulette-rule").onchange=e=>{state.rouletteRule=e.target.value;};
     $("roulette-table").onchange = e => {
       state.rouletteTable = e.target.value;
       const selected = tables.find(t=>t.name===state.rouletteTable);
@@ -247,10 +251,16 @@
     let number, forcedRoulette=false;
     if(DEBUG_BUILD && Number.isInteger(state.debug.nextRoulette)){number=state.debug.nextRoulette;state.debug.nextRoulette=null;saveDebug();logDebug("Forced roulette result",{number});forcedRoulette=true;}
     else number=Roulette.spin();
-    const result = Roulette.settle(number,[bet])[0];
-    const payout = result.payoutPence/100;
+    let settlement;
+    if(state.rouletteRule==="en-prison") settlement=Roulette.settleWithPrison(number,[bet],state.roulettePrison);
+    else settlement={results:Roulette.settle(number,[bet],{rule:state.rouletteRule}),imprisoned:[],totalPayoutPence:0};
+    const result=settlement.results[settlement.results.length-1]||{win:false,payoutPence:0};
+    const payoutPence=state.rouletteRule==="en-prison"?settlement.totalPayoutPence:settlement.results.reduce((sum,item)=>sum+item.payoutPence,0);
+    const payout=payoutPence/100;
+    state.roulettePrison=settlement.imprisoned;
+    localStorage.setItem("lv.roulette-prison",JSON.stringify(state.roulettePrison));
     if (NativeWallet) {
-      if (!NativeWallet.commitSpin(Math.round(state.bet*100), result.payoutPence, "olympus-wheel")) {
+      if (!NativeWallet.commitSpin(Math.round(state.bet*100), payoutPence, "olympus-wheel")) {
         state.balance = NativeWallet.getBalancePence()/100;
         renderBalance();
         $("roulette-result").textContent = "The wallet could not commit this round. No credits were changed.";
@@ -263,7 +273,7 @@
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     Progression.recordRound("olympus-wheel",state.bet,payout,localStorage);
     save();
-    $("roulette-result").textContent = `${forcedRoulette?"DEBUG OVERRIDE · ":""}The ball landed on ${number} (${Roulette.colour(number)}). ${result.win?"You returned "+money(payout)+".":"No return this round."}`;
+    $("roulette-result").textContent = (forcedRoulette?"DEBUG OVERRIDE · ":"")+"The ball landed on "+number+" ("+Roulette.colour(number)+"). "+(payout>0?"You returned "+money(payout)+".":"No return this round.")+(state.roulettePrison.length?" An even-money stake is En Prison.":"");
     processMysteryRound("roulette",result.win);if(Audio)Audio.play(result.win?"win":"spin");
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
