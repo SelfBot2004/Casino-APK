@@ -35,6 +35,16 @@ This file mirrors the 18-phase roadmap maintained in the project conversation. S
 | 17 | Quality assurance | JavaScript tests, asset parity checks and CI builds configured; physical-device QA remains |
 | 18 | Release preparation and future updates | APK pipeline and size checks configured; signing, release packaging and device sign-off remain |
 
+## Phase 2 mobile interaction and animation additions
+
+- Auto-spin batches (10, 25 or 50) with automatic stop on insufficient credits, app backgrounding, game closure or failed round settlement.
+- Turbo-spin option for shorter reel cycles.
+- Five quick bet presets (10p, 50p, £1, £5 and £10).
+- Staggered three-reel stopping, individual reel landing feedback, win-tier messaging and jackpot-style visual emphasis.
+- Optional short win haptics on Android devices that support WebView vibration; optional sound remains separately controlled.
+- System reduced-motion preference is respected in addition to the in-app setting.
+- The APK size target is flexible: asset quality and completeness take priority, while memory, battery and frame pacing remain performance requirements.
+
 ## Release gates still open
 
 1. Confirm the latest Android debug build workflow on main passes tests, asset parity, debug APK and unsigned release APK steps.
