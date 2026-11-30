@@ -16,7 +16,7 @@
 | `debug/app-debug.apk` | 1,959,205 bytes | Debug-signed APK; candidate for device testing |
 | `release/app-release-unsigned.apk` | 112,488 bytes | Unsigned release output; not a final installable release |
 
-Both APK outputs are below the 50 MB packaging limit. The release APK is intentionally unsigned; do not distribute it as the final app.
+The previous build outputs were measured and both happened to be below 50 MB. The current Phase 2 policy reports actual sizes without a hard ceiling; storage efficiency must not limit the completeness or quality of the app. The release APK is intentionally unsigned; do not distribute it as the final app.
 
 ## Remaining release gates
 
