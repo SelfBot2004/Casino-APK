@@ -63,35 +63,42 @@
   const symbols = ["A","K","Q","J","10","WILD"];
   const symbolArt = {A:"💎",K:"👑",Q:"🏆",J:"⭐","10":"🍀",WILD:"🌟"};
   const paytable = {A:{2:2,3:8},K:{2:2,3:7},Q:{2:1.5,3:6},J:{2:1.5,3:5},"10":{2:1,3:4}};
+  let spinInProgress=false;
   function spin() {
+    if(spinInProgress)return;
     if (state.balance < state.bet) { $("game-message").textContent = "Not enough virtual credits. Visit The Vault."; return; }
     if (!Engine) { $("game-message").textContent = "Game engine failed to load."; return; }
-    let result = Engine.spin({
-      rows:1, columns:3, symbols,
-      paylines:[[[0,0],[1,0],[2,0]]],
-      paytable, wildSymbol:"WILD"
-    }, Math.round(state.bet * 100));
+    spinInProgress=true;
+    const button=$("spin"), reelBox=$("reels");
+    button.disabled=true;button.textContent="SPINNING…";
+    reelBox.classList.add("is-spinning");
+    const preview=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+    reelBox.innerHTML=preview.map((s,i)=>"<div style='--reel-index:"+i+"'><span>"+(symbolArt[s]||"★")+"</span></div>").join("");
+    $("game-message").textContent="Reels in motion…";
+    let result=Engine.spin({rows:1,columns:3,symbols,paylines:[[[0,0],[1,0],[2,0]]],paytable,wildSymbol:"WILD"},Math.round(state.bet*100));
     let forced=false;
     if(DEBUG_BUILD && state.debug.nextSlot){const override=state.debug.nextSlot;state.debug.nextSlot=null;saveDebug();result.grid=[DebugTools.slotOverride(override)];result.wins=Engine.evaluateLines(result.grid,[[[0,0],[1,0],[2,0]]],paytable,"WILD");result.payoutPence=override==="win"?Math.round(state.bet*100*8):0;forced=true;logDebug("Forced slot outcome",{result:override});}
     const eventBoost=MysteryEvents.multiplier(state.mystery.active,"slot");
     if(eventBoost!==1)result.payoutPence=Engine.applyMultiplier(result.payoutPence,eventBoost);
-    const win = result.payoutPence / 100;
-    if (NativeWallet) {
-      if (!NativeWallet.commitSpin(Math.round(state.bet * 100), result.payoutPence, state.activeGame.id)) {
-        state.balance = NativeWallet.getBalancePence() / 100;
-        renderBalance();
-        $("game-message").textContent = "The wallet could not commit this spin. No credits were changed.";
-        return;
-      }
-      state.balance = NativeWallet.getBalancePence() / 100;
-    } else {
-      state.balance = Math.round((state.balance - state.bet + win) * 100) / 100;
-    }
-    $("reels").innerHTML = result.grid[0].map(s => `<div>${symbolArt[s] || "★"}</div>`).join("");
-    $("game-message").textContent = (forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win ? `You won ${money(win)} in virtual credits.` : "No win this time. Try another spin.");
-    state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
-    Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);
-    save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");
+    const win=result.payoutPence/100;
+    const finish=()=>{
+      reelBox.classList.remove("is-spinning");
+      reelBox.innerHTML=result.grid[0].map(s=>"<div class='reel-result'><span>"+(symbolArt[s]||"★")+"</span></div>").join("");
+      if(NativeWallet){
+        if(!NativeWallet.commitSpin(Math.round(state.bet*100),result.payoutPence,state.activeGame.id)){
+          state.balance=NativeWallet.getBalancePence()/100;renderBalance();
+          $("game-message").textContent="The wallet could not commit this spin. No credits were changed.";
+          spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";return;
+        }
+        state.balance=NativeWallet.getBalancePence()/100;
+      } else state.balance=Math.round((state.balance-state.bet+win)*100)/100;
+      $("game-message").textContent=(forced?"DEBUG OVERRIDE · ":"")+(eventBoost!==1?"MYSTERY EVENT "+eventBoost+"× · ":"")+(win?"You won "+money(win)+" in virtual credits.":"No win this time. Try another spin.");
+      state.history.unshift({game:state.activeGame.name,bet:state.bet,win,time:new Date().toISOString(),debugOverride:forced});
+      Progression.recordRound(state.activeGame.id,state.bet,win,localStorage);
+      save();processMysteryRound("slot",win>0);if(Audio)Audio.play(win>0?"win":"spin");
+      spinInProgress=false;button.disabled=false;button.innerHTML="SPIN <span>↻</span>";
+    };
+    if(preferences.reduceMotion)finish();else setTimeout(finish,1050);
   }
   function info(title, html) {
     $("info-title").textContent = title;
@@ -248,6 +255,7 @@
     if (state.balance < state.bet) { $("roulette-result").textContent="Not enough virtual credits."; return; }
     const bet = { ...state.rouletteBet, amountPence:Math.round(state.bet*100) };
     if (!Roulette.validBet(bet)) { $("roulette-result").textContent="Choose a valid bet."; return; }
+    const rouletteButton=$("roulette-spin");if(rouletteButton.disabled)return;rouletteButton.disabled=true;rouletteButton.textContent="WHEEL SPINNING…";
     let number, forcedRoulette=false;
     if(DEBUG_BUILD && Number.isInteger(state.debug.nextRoulette)){number=state.debug.nextRoulette;state.debug.nextRoulette=null;saveDebug();logDebug("Forced roulette result",{number});forcedRoulette=true;}
     else number=Roulette.spin();
@@ -273,8 +281,10 @@
     state.history.unshift({game:"Roulette — "+state.rouletteTable,bet:state.bet,win:payout,time:new Date().toISOString()});
     Progression.recordRound("olympus-wheel",state.bet,payout,localStorage);
     save();
+    $("roulette-result").classList.add("roulette-result-reveal");
     $("roulette-result").textContent = (forcedRoulette?"DEBUG OVERRIDE · ":"")+"The ball landed on "+number+" ("+Roulette.colour(number)+"). "+(payout>0?"You returned "+money(payout)+".":"No return this round.")+(state.roulettePrison.length?" An even-money stake is En Prison.":"");
     processMysteryRound("roulette",result.win);if(Audio)Audio.play(result.win?"win":"spin");
+    setTimeout(()=>{rouletteButton.disabled=false;rouletteButton.textContent="SPIN WHEEL";},650);
   }
   $("play-featured").onclick = () => openGame(GAMES[0]);
   $("close-game").onclick = () => $("game-dialog").close();
